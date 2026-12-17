@@ -156,3 +156,9 @@
 .pl-tile:disabled .pl-tile__add { color: var(--muted); }
 .pl-hinweis--reihe { margin-bottom: .75rem; }
 .pl-hinweis[hidden] { display: none; }
+
+/* Elemente, die an die aktuelle Reihe passen: dezent gruen */
+.pl-tile.is-passt { border-color: #9cc4a6; background: #f3f9f4; }
+.pl-tile.is-passt:hover { border-color: #3f8a55; }
+.pl-tile.is-passt .pl-tile__add { color: #2f7a45; }
+.pl-tile.is-passt .kf-tile__skizze { border-color: #cfe3d4; }

@@ -22,8 +22,9 @@ const EN = {
   'Bitte mit Armlehne, Abschlussteil oder Longchair abschließen.': 'Please finish with an armrest, end section or longchair.',
   'Zusammenstellung vollständig.': 'Combination complete.',
   'Nachfolgende Elemente wurden entfernt, weil sie dort nicht mehr anschließen.': 'Subsequent elements were removed because they no longer connect there.',
-  'Nur Kombinationen, die das Werk so baut, lassen sich zusammenstellen; nicht passende Elemente sind ausgegraut.':
-    'Only combinations the factory actually builds can be assembled; elements that do not fit are greyed out.',
+  'Nur Kombinationen, die das Werk so baut, lassen sich zusammenstellen. Grün markierte Elemente passen an Ihre Reihe, ausgegraute nicht.':
+    'Only combinations the factory actually builds can be assembled. Elements marked green fit your row, greyed-out ones do not.',
+  'Passt': 'Fits',
   'Die Planung ist noch nicht vollständig.': 'The plan is not complete yet.',
   'Noch keine Elemente. Fügen Sie unten Elemente hinzu.': 'No elements yet. Add elements below.',
   'Nach links': 'Move left', 'Nach rechts': 'Move right', 'Entfernen': 'Remove',
@@ -180,7 +181,7 @@ export function init() {
   const reiheStatus = el('p', 'pl-hinweis pl-hinweis--reihe');
   reiheStatus.setAttribute('role', 'status');
   pE.appendChild(reiheStatus);
-  pE.appendChild(el('p', 'kf-note kf-note--klein', T('Nur Kombinationen, die das Werk so baut, lassen sich zusammenstellen; nicht passende Elemente sind ausgegraut.')));
+  pE.appendChild(el('p', 'kf-note kf-note--klein', T('Nur Kombinationen, die das Werk so baut, lassen sich zusammenstellen. Grün markierte Elemente passen an Ihre Reihe, ausgegraute nicht.')));
   /* Kacheln: Werksbezeichnung, Artikelnummer, Mass. Ob ein Element passt,
      entscheidet einfuegePosition() bei jedem render(). */
   const kachelBtns = [];
@@ -371,7 +372,8 @@ export function init() {
       const pos = einfuegePosition(z.elemente, k, m);
       b.disabled = pos < 0;
       b.classList.toggle('is-passt-nicht', pos < 0);
-      add.textContent = pos < 0 ? T('Passt hier nicht') : '+ ' + T(pos < z.elemente.length ? 'Einfügen' : 'Hinzufügen');
+      b.classList.toggle('is-passt', pos >= 0);
+      add.textContent = pos < 0 ? T('Passt hier nicht') : '✓ ' + T('Passt') + ' – ' + T(pos < z.elemente.length ? 'Einfügen' : 'Hinzufügen');
     });
 
     /* Bezug */
