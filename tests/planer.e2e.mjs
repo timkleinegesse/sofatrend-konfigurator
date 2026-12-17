@@ -85,6 +85,15 @@ try {
   await page.locator('.kf-seg__btn[data-blick="oben"]').click();
   await page.waitForTimeout(700);
   check(await page.locator('.kf-seg__btn[data-blick="oben"]').getAttribute('aria-pressed') === 'true', 'Blick Draufsicht aktiv');
+  await page.locator('.kf-seg__btn[data-blick="nah"]').click();
+  await page.waitForTimeout(700);
+  check(await page.locator('.kf-seg__btn[data-blick="nah"]').getAttribute('aria-pressed') === 'true', 'Blick Nahansicht aktiv');
+
+  /* Grosses Musterfoto im Bezug-Schritt */
+  await page.locator('#kf-tab-bezug').click();
+  await page.waitForTimeout(300);
+  const stoffSrc = await page.locator('.kf-stoffbild img').getAttribute('src');
+  check(/stoffe\/[a-z0-9-]+-gross\.webp$/.test(stoffSrc || ''), 'Bezug: grosses Musterfoto der gewaehlten Farbe (' + stoffSrc + ')');
 
   /* Englisch */
   await page.goto(BASE + 'en/konfigurator.html#modena/al,o,ar/rhythm/blush-92/rahmen/metall', { waitUntil: 'networkidle' });

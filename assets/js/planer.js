@@ -20,7 +20,8 @@ const EN = {
   'Bezug': 'Cover', 'Qualität': 'Quality', 'Farbe': 'Colour', ' Farben': ' colours',
   'Ausführung': 'Finish', 'Sichtholzrahmen': 'Visible wood frame', 'Ohne Rahmen': 'Without frame',
   'Umlaufende Sockelkante in Holz': 'Wooden plinth edge all round', 'Bezug bis zum Boden': 'Cover down to the floor',
-  'Fuß': 'Foot', 'Blick': 'View', 'Perspektive': 'Perspective', 'Front': 'Front', 'Draufsicht': 'Top view',
+  'Fuß': 'Foot', 'Blick': 'View', 'Perspektive': 'Perspective', 'Front': 'Front', 'Draufsicht': 'Top view', 'Nahansicht': 'Close-up',
+  'Stoff in Nahaufnahme': 'Fabric close-up', 'Musterfoto, Ausschnitt ca. 18 cm': 'Sample photo, section approx. 18 cm',
   'Abmessungen': 'Dimensions', 'Übersicht': 'Summary', 'Weiter': 'Next', 'Zurück': 'Back',
   'Gesamtmaß': 'Overall size', 'Hinweis': 'Note', 'Planung anfragen': 'Request this plan',
   'Konfiguration teilen': 'Share configuration', 'Link kopiert': 'Link copied', 'Neu beginnen': 'Start over',
@@ -100,7 +101,7 @@ export function init() {
   tools.appendChild(modellChip);
 
   const rechts = el('div', 'kf-tools__right');
-  const blickBtns = [['perspektive', 'Perspektive'], ['front', 'Front'], ['oben', 'Draufsicht']].map(([k, n]) => {
+  const blickBtns = [['perspektive', 'Perspektive'], ['front', 'Front'], ['oben', 'Draufsicht'], ['nah', 'Nahansicht']].map(([k, n]) => {
     const b = button('kf-seg__btn', T(n));
     b.dataset.blick = k;
     b.addEventListener('click', () => { szene && szene.blick(k, true); setzeBlick(k); });
@@ -219,6 +220,14 @@ export function init() {
   pB.appendChild(farbTitel);
   const farben = el('div', 'sr-swatches kf-swatches');
   pB.appendChild(farben);
+  /* Grosses Musterfoto der gewaehlten Farbe: Farbe und Struktur sind hier
+     besser zu erkennen als auf dem Sofa in der Gesamtansicht */
+  const stoffFigur = el('figure', 'kf-stoffbild');
+  const stoffBildGross = document.createElement('img');
+  stoffBildGross.alt = ''; stoffBildGross.width = 512; stoffBildGross.height = 512; stoffBildGross.decoding = 'async';
+  const stoffBildText = el('figcaption', 'kf-stoffbild__text');
+  stoffFigur.append(stoffBildGross, stoffBildText);
+  pB.appendChild(stoffFigur);
   pB.appendChild(navZeile('elemente', 'ausfuehrung'));
 
   /* Schritt 3: Ausfuehrung */
@@ -379,6 +388,8 @@ export function init() {
       b.addEventListener('click', () => { z.farbe = farbSlug(f); render(true); });
       farben.appendChild(b);
     });
+    stoffBildGross.src = ASSETS + stoffBild(stoff, farbe, true);
+    stoffBildText.textContent = T('Stoff in Nahaufnahme') + ' · ' + stoff.name + ' ' + farbe + ' · ' + T('Musterfoto, Ausschnitt ca. 18 cm');
 
     /* Ausfuehrung */
     rahmenBtns[0].setAttribute('aria-pressed', String(z.rahmen));
@@ -418,7 +429,7 @@ export function init() {
 
     view.setAttribute('aria-label', m.name + ', ' + (p.liste.join(', ') || T('Keine Elemente')) + ', ' + p.bezug);
 
-    if (szene) szene.setze(a, z, DATEN, ASSETS + stoffBild(stoff, farbe, false));
+    if (szene) szene.setze(a, z, DATEN, ASSETS + stoffBild(stoff, farbe, true));
     if (nachAuswahl) hashSpiegeln();
   }
 

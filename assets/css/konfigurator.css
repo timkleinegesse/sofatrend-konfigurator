@@ -27,7 +27,7 @@
 }
 
 /* Buehne */
-.kf-stage { position: relative; background: #f5f1ea; }
+.kf-stage { position: relative; background: #f0efed; }
 .kf-tools {
   position: absolute; z-index: 3; inset: 0 0 auto 0;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -159,3 +159,8 @@
   .kf-bar__meta { display: none; }
   .kf-bar__cta { padding: .7rem 1.1rem; font-size: .8125rem; }
 }
+
+/* Musterfoto der gewaehlten Farbe */
+.kf-stoffbild { margin: 14px 0 0; }
+.kf-stoffbild img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--line-strong); background: #e8e6e2; }
+.kf-stoffbild__text { margin-top: 6px; font-size: 0.8rem; color: var(--muted); }

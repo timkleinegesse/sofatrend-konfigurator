@@ -17,7 +17,7 @@ const FUSS_RAND = 10;      /* Fuesse von der Aussenkante nach innen */
 const MUSTER_CM = 18;      /* Breite in cm, die ein Musterfoto auf dem Stoff abdeckt */
 
 /* Studio: warmes Off-White wie die Website, Boden geht im Nebel in den Hintergrund ueber */
-const RAUM = { hintergrund: 0xf5f1ea, boden: 0xf3eee6 };
+const RAUM = { hintergrund: 0xf0efed, boden: 0xeeedeb };   /* neutrales Hellgrau: Stofffarben ohne Farbstich */
 
 export function webglVerfuegbar() {
   try {
@@ -34,8 +34,10 @@ export function erzeugeSzene(container, opts = {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  /* Neutrales Tonemapping (Khronos PBR Neutral): Stofffarben bleiben farbtreu,
+     ACES Filmic wuerde Saettigung und Helligkeit verschieben */
+  renderer.toneMapping = T.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.domElement.className = 'pl-canvas';
   container.appendChild(renderer.domElement);
 
@@ -44,7 +46,7 @@ export function erzeugeSzene(container, opts = {}) {
   /* Studio-Umgebung fuer weiche Reflexe und Fuellicht */
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.65;
+  scene.environmentIntensity = 0.6;
   pmrem.dispose();
   scene.fog = new T.Fog(RAUM.hintergrund, 5, 14);
 
@@ -53,7 +55,7 @@ export function erzeugeSzene(container, opts = {}) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
-  controls.minDistance = 1.6;
+  controls.minDistance = 0.7;
   controls.maxDistance = 10;
   controls.maxPolarAngle = Math.PI / 2 - 0.03;
   controls.target.set(0, 0.35, 0);
@@ -66,8 +68,9 @@ export function erzeugeSzene(container, opts = {}) {
   scene.add(boden);
 
   /* Licht: weiches Tageslicht von vorne links, Himmel/Boden-Aufhellung */
-  scene.add(new T.HemisphereLight(0xfff8f0, 0xe6dfd4, 0.7));
-  const sonne = new T.DirectionalLight(0xfff4e6, 1.6);
+  /* Neutralweisses Licht: keine Farbverfaelschung des Stoffs */
+  scene.add(new T.HemisphereLight(0xffffff, 0xd9d9d9, 0.7));
+  const sonne = new T.DirectionalLight(0xffffff, 1.5);
   sonne.position.set(-3.5, 5.5, 4.5);
   sonne.castShadow = true;
   sonne.shadow.mapSize.set(2048, 2048);
@@ -77,7 +80,7 @@ export function erzeugeSzene(container, opts = {}) {
   const sc = sonne.shadow.camera;
   sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 20;
   scene.add(sonne);
-  const fuell = new T.DirectionalLight(0xe8f0ff, 0.35);
+  const fuell = new T.DirectionalLight(0xffffff, 0.35);
   fuell.position.set(4, 3, -2);
   scene.add(fuell);
 
@@ -181,7 +184,7 @@ export function erzeugeSzene(container, opts = {}) {
      (Tiefpass ueber ein stark verkleinertes Bild) herausgerechnet. */
   function egalisieren(img) {
     try {
-      const n = Math.min(512, img.naturalWidth || img.width);
+      const n = Math.min(1024, img.naturalWidth || img.width);
       const c = document.createElement('canvas');
       c.width = c.height = n;
       const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -204,7 +207,7 @@ export function erzeugeSzene(container, opts = {}) {
         for (let k = 0; k < 3; k++) {
           const low = Math.max(8, b[i + k]);
           const v = Math.min(255, d[i + k] * (m[k] / low));
-          d[i + k] = m[k] + (v - m[k]) * 0.8;   /* Kontrast des Musters leicht gedaempft */
+          d[i + k] = v;
         }
       }
       ctx.putImageData(a, 0, 0);
@@ -219,7 +222,7 @@ export function erzeugeSzene(container, opts = {}) {
       loader.load(url, tex => {
         tex.image = egalisieren(tex.image);
         tex.needsUpdate = true;
-        tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping;   /* Kachelnaht unsichtbar */
+        tex.wrapS = tex.wrapT = T.RepeatWrapping;   /* Fotos sind offline nahtlos kachelbar gemacht */
         tex.colorSpace = T.SRGBColorSpace;
         tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         texturen.set(url, tex);
@@ -240,7 +243,7 @@ export function erzeugeSzene(container, opts = {}) {
       t.repeat.set(Math.max(1, breiteCm / MUSTER_CM), Math.max(1, hoeheCm / MUSTER_CM));
       m.map = t;
       m.bumpMap = t;
-      m.bumpScale = 0.0015;
+      m.bumpScale = 0.002;
     } else {
       m.color.set(0xb9b1a6);
     }
@@ -460,7 +463,9 @@ export function erzeugeSzene(container, opts = {}) {
         sofa.add(g);
       });
       masseBauen(anordnung);
-      controls.target.set(0, Math.min(0.45, 0.25 + b * S * 0.05), 0);
+      zielHoehe = Math.min(0.45, 0.25 + b * S * 0.05);
+      if (aktuellerBlick === 'nah') blick('nah', false);
+      else controls.target.set(0, zielHoehe, 0);
       anfordern();
     });
   }
@@ -484,7 +489,21 @@ export function erzeugeSzene(container, opts = {}) {
   }
 
   /* Blickwinkel */
+  let zielHoehe = 0.35;
+  let aktuellerBlick = 'perspektive';
   function blick(name, sanft) {
+    aktuellerBlick = name;
+    if (name === 'nah') {
+      /* Nahansicht: vordere linke Ecke der Reihe, Stoff und Naht aus etwa einem Meter */
+      const gb = letzte ? letzte.anordnung.gesamtBreite * S : 2.5;
+      const gt = letzte ? letzte.anordnung.gesamtTiefe * S : 1.05;
+      const ziel = new T.Vector3(-gb / 2 + 0.42, 0.45, gt / 2 - 0.38);
+      const p = ziel.clone().add(new T.Vector3(0.62, 0.58, 1.12));
+      controls.target.copy(ziel);
+      kameraFahren(p, sanft);
+      return;
+    }
+    controls.target.set(0, zielHoehe, 0);
     /* Abstand nach Breite und Tiefe der Reihe, damit auch tiefe Ecken ins Bild passen */
     const b = letzte ? Math.max(letzte.anordnung.gesamtBreite, letzte.anordnung.gesamtTiefe * 1.6) * S : 3;
     /* schmale Bilder (Tablet, Hochformat) brauchen mehr Abstand */
@@ -495,6 +514,10 @@ export function erzeugeSzene(container, opts = {}) {
     else if (name === 'oben') p = new T.Vector3(0.001, d * 1.1, 0.4);
     else p = new T.Vector3(d * 0.72, d * 0.42, d * 0.78);
     p.add(new T.Vector3(ziel.x, 0, ziel.z));
+    kameraFahren(p, sanft);
+  }
+
+  function kameraFahren(p, sanft) {
     if (!sanft || !opts.animation) {
       camera.position.copy(p);
       controls.update();

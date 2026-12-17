@@ -46,3 +46,14 @@ weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
 
 ## Dem Bauenden ueberlassen
 Lichtsetzung, Kissenform, Fussform, Kamerawinkel, Mobile-Details.
+
+## Farbe und Struktur (2026-12)
+- Ziel: der Kunde erkennt Farbe und Struktur des Stoffs. Dafuer drei Dinge:
+  neutrale Farbkette (Khronos-PBR-Neutral-Tonemapping, neutralweisses Licht,
+  neutral hellgraue Buehne statt warmem Off-White), grosse kachelbare
+  Musterfotos (1024 px) als Textur, und die Nahansicht (Blick "Nahansicht"
+  auf die vordere Ecke aus ca. 1,3 m) plus das grosse Musterfoto im
+  Bezug-Schritt. In der Gesamtansicht ist Stoffstruktur physikalisch nicht
+  darstellbar (ein Faden ist kleiner als ein Bildpunkt).
+- Keder in der Mittelfarbe des Stoffs, Glanz (Sheen) in der Stofffarbe.
+

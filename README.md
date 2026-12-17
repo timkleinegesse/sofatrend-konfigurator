@@ -34,12 +34,13 @@ teilen" und „Neu beginnen" stehen im Schritt Übersicht.
 | `assets/data/planer.js` | Elemente je Modell mit Maßen. **Maße und Fußvarianten sind Platzhalter**, vom Werk zu bestätigen |
 | `assets/data/vorlagen.js` | Vorlagen der Startseite (Zustand + Vorschaubild) |
 | `assets/data/stoffe.js` | Stoffkollektion (Kopie aus der Website, Stand 2026-12) |
-| `assets/img/stoffe/` | 148 Musterfotos 360 px, als Textur genutzt |
+| `assets/img/stoffe/` | 148 Musterfotos 360 px (Kacheln) und `-gross` 1024 px (3D-Textur und Nahaufnahme im Bezug-Schritt); die großen sind aus den Website-Fotos nahtlos kachelbar gemacht (`tools/stoffe-kachelbar.py`) |
 | `assets/img/vorlagen/` | Vorschaubilder, erzeugt mit `npm run vorlagen` aus dem eigenen Konfigurator |
 | `assets/js/planer-modell.js` | reine Logik: Link-Zustand, Anordnung, Hinweise (ohne DOM) |
 | `assets/js/planer-szene.js` | 3D-Szene mit three.js: lädt je Elementtyp den Polsterkörper (GLB), Stoff als physikalisches Material, Studio-Licht, Maßlinien; parametrischer Ersatz, falls ein GLB fehlt |
 | `assets/modelle/modena/` | Polsterkörper je Elementtyp (GLB, 110–175 KB), erzeugt mit `tools/blender/modena.py` |
 | `tools/blender/` | Blender-Skript (bpy) und Elementdaten, erzeugt die GLBs aus den Maßen in `planer.js` |
+| `tools/stoffe-kachelbar.py` | macht die großen Musterfotos der Website kachelbar (Ausleuchtung begradigen, Schnitt auf beste Naht, Naht überblenden) |
 | `assets/js/planer.js` | Arbeitsbereich: Schritte, Leiste, Texte DE/EN |
 | `assets/js/start.js` | Startseite: Vorlagen, letzte Konfiguration (localStorage) |
 | `assets/js/vendor/three.min.js` | three.js 0.187 (MIT), gebündelt: Kern, OrbitControls, RoundedBoxGeometry, GLTFLoader, RoomEnvironment |
@@ -69,5 +70,5 @@ Fehlt ein GLB, baut `planer-szene.js` das Element parametrisch (gerundete Quader
 
 - Elementmaße und Fußvarianten vom Werk
 - Originale 3D-Daten des Werks (die GLBs sind nach den Renders nachmodelliert, nicht die Werksgeometrie)
-- Kachelbare Stofftexturen (die Musterfotos zeigen ein leichtes Raster)
+- Maßstab der Musterfotos (angenommen: 18 cm Stoffbreite je Foto) vom Werk bestätigen lassen; echte PBR-Texturen (Farbe + Normal) je Stoff wären die nächste Stufe
 - Hosting und Domain (z. B. GitHub Pages oder Unterordner der Website)
