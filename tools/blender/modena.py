@@ -45,6 +45,16 @@ def box(name, b, h, t, x0, z0, y0, bevel, woelbung, keder_hoehe=None, verts_sub=
                     d *= max(0.0, 1 - abs(c[i]) ** 2.5)
             v.co += n * d
         bm.normal_update()
+    # UV: Box-Projektion je Flaeche nach dominanter Normale, Einheit Meter
+    # (1 UV-Einheit = 100 cm; der Viewer setzt die Wiederholung je Stoffmuster).
+    uv = bm.loops.layers.uv.new('uv')
+    for f in bm.faces:
+        n = f.normal
+        k = max(range(3), key=lambda i: abs(n[i]))
+        a, b_ = {0: (1, 2), 1: (0, 2), 2: (0, 1)}[k]
+        for l in f.loops:
+            co = l.vert.co
+            l[uv].uv = (co[a] / 100.0, co[b_] / 100.0)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()

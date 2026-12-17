@@ -204,10 +204,11 @@ export function erzeugeSzene(container, opts = {}) {
         for (let k = 0; k < 3; k++) {
           const low = Math.max(8, b[i + k]);
           const v = Math.min(255, d[i + k] * (m[k] / low));
-          d[i + k] = m[k] + (v - m[k]) * 0.55;   /* Kontrast des Musters gedaempft */
+          d[i + k] = m[k] + (v - m[k]) * 0.8;   /* Kontrast des Musters leicht gedaempft */
         }
       }
       ctx.putImageData(a, 0, 0);
+      c.mittel = m;
       return c;
     } catch (e) { return img; }
   }
@@ -229,8 +230,11 @@ export function erzeugeSzene(container, opts = {}) {
 
   function stoffMaterial(tex, breiteCm, hoeheCm) {
     const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0,
-      sheen: 0.45, sheenRoughness: 0.7, sheenColor: new T.Color(0xfff6ea), envMapIntensity: 0.8 });
+      sheen: 0.35, sheenRoughness: 0.7, sheenColor: new T.Color(0xfff6ea), envMapIntensity: 0.8 });
     if (tex) {
+      /* Glanz in der Stofffarbe, sonst werden dunkle Stoffe grau */
+      const mittel = tex.image && tex.image.mittel;
+      if (mittel) m.sheenColor.setRGB(mittel[0] / 255, mittel[1] / 255, mittel[2] / 255, T.SRGBColorSpace).multiplyScalar(1.3);
       const t = tex.clone();
       t.needsUpdate = true;
       t.repeat.set(Math.max(1, breiteCm / MUSTER_CM), Math.max(1, hoeheCm / MUSTER_CM));
@@ -262,9 +266,13 @@ export function erzeugeSzene(container, opts = {}) {
     const g = baueUnterbau(e, z, modell);
     const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
     const unten = fuss.hoehe + (z.rahmen ? modell.rahmen.hoehe : 0);
-    const kederMat = stoffMaterial(tex, 40, 4);
-    kederMat.color.set(0xd9d5ce);
-    const box = new T.Box3();
+    /* Keder ohne Muster in der Mittelfarbe des Stoffs, etwas heller (faengt Licht) */
+    const kederMat = stoffMaterial(tex, 100, 100);
+    kederMat.map = null;
+    kederMat.bumpMap = null;
+    const mittel = tex && tex.image && tex.image.mittel;
+    if (mittel) kederMat.color.setRGB(mittel[0] / 255, mittel[1] / 255, mittel[2] / 255, T.SRGBColorSpace).multiplyScalar(1.08);
+    else kederMat.color.set(0xc9c2b8);
     vorlage.traverse(o => {
       if (!o.isMesh) return;
       const mesh = new T.Mesh(o.geometry, null);
@@ -272,9 +280,8 @@ export function erzeugeSzene(container, opts = {}) {
       if (o.name.startsWith('keder')) {
         mesh.material = kederMat;
       } else {
-        box.setFromBufferAttribute(o.geometry.attributes.position);
-        const gr = box.getSize(new T.Vector3());
-        mesh.material = stoffMaterial(tex, Math.max(gr.x, gr.z) / S, gr.y / S);
+        /* UV der Blender-Koerper: 1 Einheit = 100 cm (Box-Projektion) */
+        mesh.material = stoffMaterial(tex, 100, 100);
       }
       mesh.castShadow = true;
       mesh.receiveShadow = true;
