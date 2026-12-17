@@ -73,7 +73,7 @@
       ],
       aliase: { al: 'al1', ar: 'ar1', o: 'm', lr: 'lr1' },
       /* Rueckenlehne: niedrige, duenne Platte auf dem Sitzblock */
-      ruecken: { dicke: 12 },
+      ruecken: { dicke: 20 },
       /* Sichtholzrahmen: umlaufende Sockelkante (optional, auf den Renders nicht zu sehen) */
       rahmen: { hoehe: 5, farbe: '#6e5438' },
       /* Fussvarianten: PLATZHALTER, Renders zeigen nur schwarze Gleiter */

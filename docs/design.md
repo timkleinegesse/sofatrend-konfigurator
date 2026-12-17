@@ -31,6 +31,9 @@ weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
    Raumumgebung (RoomEnvironment) als Fuelllicht. Stossseiten zwischen
    Elementen sind flach (nur 0,4 cm Fase, keine Woelbung), damit die
    Garnitur geschlossen wirkt; Rundung nur an freien Enden und Armlehnen.
+   Rueckenkoerper 20 cm dick und durchgehend vom Boden bis zur Oberkante
+   (Rueckseite eine Flaeche wie im Render), vorn 2,4 cm gewoelbt; der
+   Sitzkoerper laeuft darunter hinein.
 3. Branchendienst (pCon/Roomle) – verworfen: Lizenz, Fremdoptik.
 
 ## Entschieden
