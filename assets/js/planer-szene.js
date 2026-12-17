@@ -16,9 +16,8 @@ const KEDER = 3;           /* Abstand der Kedernaht zur Sitzoberkante */
 const FUSS_RAND = 10;      /* Fuesse von der Aussenkante nach innen */
 const MUSTER_CM = 18;      /* Breite in cm, die ein Musterfoto auf dem Stoff abdeckt */
 
-const RAUM = {
-  wand: 0xddd4c7, boden: 0xd6bf9f, teppich: 0xece5da
-};
+/* Studio: warmes Off-White wie die Website, Boden geht im Nebel in den Hintergrund ueber */
+const RAUM = { hintergrund: 0xf5f1ea, boden: 0xf3eee6 };
 
 export function webglVerfuegbar() {
   try {
@@ -41,7 +40,8 @@ export function erzeugeSzene(container, opts = {}) {
   container.appendChild(renderer.domElement);
 
   const scene = new T.Scene();
-  scene.background = new T.Color(RAUM.wand);
+  scene.background = new T.Color(RAUM.hintergrund);
+  scene.fog = new T.Fog(RAUM.hintergrund, 5, 14);
 
   const camera = new T.PerspectiveCamera(30, 4 / 3, 0.1, 40);
   const controls = new T.OrbitControls(camera, renderer.domElement);
@@ -53,28 +53,15 @@ export function erzeugeSzene(container, opts = {}) {
   controls.maxPolarAngle = Math.PI / 2 - 0.03;
   controls.target.set(0, 0.35, 0);
 
-  /* Raum */
-  const boden = new T.Mesh(new T.PlaneGeometry(30, 30),
-    new T.MeshStandardMaterial({ color: RAUM.boden, roughness: 0.9 }));
+  /* Studio-Boden: nur Schattenfaenger, kein Teppich, keine Wand */
+  const boden = new T.Mesh(new T.PlaneGeometry(40, 40),
+    new T.MeshStandardMaterial({ color: RAUM.boden, roughness: 1 }));
   boden.rotation.x = -Math.PI / 2;
   boden.receiveShadow = true;
   scene.add(boden);
 
-  const teppich = new T.Mesh(new T.PlaneGeometry(1, 1),
-    new T.MeshStandardMaterial({ color: RAUM.teppich, roughness: 1 }));
-  teppich.rotation.x = -Math.PI / 2;
-  teppich.position.y = 0.004;
-  teppich.receiveShadow = true;
-  scene.add(teppich);
-
-  const wand = new T.Mesh(new T.PlaneGeometry(30, 8),
-    new T.MeshStandardMaterial({ color: RAUM.wand, roughness: 1 }));
-  wand.position.set(0, 4, -1.6);
-  wand.receiveShadow = true;
-  scene.add(wand);
-
   /* Licht: weiches Tageslicht von vorne links, Himmel/Boden-Aufhellung */
-  scene.add(new T.HemisphereLight(0xfff6ea, 0xd2c0a6, 1.45));
+  scene.add(new T.HemisphereLight(0xfff8f0, 0xe6dfd4, 1.4));
   const sonne = new T.DirectionalLight(0xfff4e6, 2.0);
   sonne.position.set(-3.5, 5.5, 4.5);
   sonne.castShadow = true;
@@ -348,10 +335,6 @@ export function erzeugeSzene(container, opts = {}) {
       sofa.add(g);
     });
     masseBauen(anordnung);
-    const tb = Math.max(1.6, (b + 90) * S);
-    const tt = Math.max(1.4, (t + 110) * S);
-    teppich.scale.set(tb, tt, 1);
-    teppich.position.z = 0.15;
     controls.target.set(0, Math.min(0.45, 0.25 + b * S * 0.05), 0);
     anfordern();
   }

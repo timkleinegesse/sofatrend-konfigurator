@@ -27,7 +27,7 @@
 }
 
 /* Buehne */
-.kf-stage { position: relative; background: #ddd4c7; }
+.kf-stage { position: relative; background: #f5f1ea; }
 .kf-tools {
   position: absolute; z-index: 3; inset: 0 0 auto 0;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;

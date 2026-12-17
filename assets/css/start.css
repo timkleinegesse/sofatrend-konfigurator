@@ -18,7 +18,7 @@
 .vorlagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem; }
 .vorlage { display: block; text-decoration: none; color: var(--ink-2); background: var(--card); border: 1px solid var(--line); transition: border-color .2s var(--ease); }
 .vorlage:hover { border-color: var(--ink); }
-.vorlage img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #ddd4c7; }
+.vorlage img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #f5f1ea; }
 .vorlage__text { display: grid; gap: .15rem; padding: .85rem 1rem 1rem; font-size: .875rem; }
 .vorlage__text strong { font-family: var(--serif); font-size: 1.2rem; color: var(--ink); font-weight: 500; }
 .vorlage__bezug { color: var(--muted); font-size: .8rem; }
