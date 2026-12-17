@@ -28,7 +28,9 @@ weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
 2. GLB-Modelle je Elementtyp im selben Viewer – gewaehlt (2026-12), nach den
    Werks-Renders in Blender (bpy-Skript) nachmodelliert: Kissenwoelbung,
    Kantenrundung, Kedernaht. Stoff als MeshPhysicalMaterial mit Sheen,
-   Raumumgebung (RoomEnvironment) als Fuelllicht.
+   Raumumgebung (RoomEnvironment) als Fuelllicht. Stossseiten zwischen
+   Elementen sind flach (nur 0,4 cm Fase, keine Woelbung), damit die
+   Garnitur geschlossen wirkt; Rundung nur an freien Enden und Armlehnen.
 3. Branchendienst (pCon/Roomle) – verworfen: Lizenz, Fremdoptik.
 
 ## Entschieden

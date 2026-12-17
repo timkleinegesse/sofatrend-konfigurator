@@ -13,9 +13,11 @@ RD = DATEN['ruecken']['dicke']
 def leeren():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
-def box(name, b, h, t, x0, z0, y0, bevel, woelbung, keder_hoehe=None, verts_sub=True):
+def box(name, b, h, t, x0, z0, y0, bevel, woelbung, flach=(), keder_hoehe=None, verts_sub=True):
     """Quader b x t x h (cm) mit linker hinterer unterer Ecke bei (x0, y0, z0);
-    y laeuft von y0 nach -t (vorne). bevel = Kantenradius cm, woelbung = Bauch cm."""
+    y laeuft von y0 nach -t (vorne). bevel = Kantenradius cm, woelbung = Bauch cm.
+    flach: Seiten ('links'/'rechts'), an denen ein Nachbar anstoesst: Seitenflaeche
+    bleibt eben (kaum Rundung, kein Bauch), damit die Koerper buendig schliessen."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
@@ -30,7 +32,17 @@ def box(name, b, h, t, x0, z0, y0, bevel, woelbung, keder_hoehe=None, verts_sub=
     kanten = [e for e in bm.edges if am_rand(e.verts[0]) >= 2 and am_rand(e.verts[1]) >= 2
               and sum(1 for i in range(3) if abs(e.verts[0].co[i] - e.verts[1].co[i]) < eps) == 2]
     r = min(bevel, b / 2 - 0.1, h / 2 - 0.1, t / 2 - 0.1)
-    bmesh.ops.bevel(bm, geom=kanten, offset=r, segments=6, profile=0.5, affect='EDGES')
+    def seite(e):
+        xs = (e.verts[0].co.x, e.verts[1].co.x)
+        if 'links' in flach and all(abs(x) < eps for x in xs): return True
+        if 'rechts' in flach and all(abs(x - b) < eps for x in xs): return True
+        return False
+    rund = [e for e in kanten if not seite(e)]
+    eben = [e for e in kanten if seite(e)]
+    bmesh.ops.bevel(bm, geom=rund, offset=r, segments=6, profile=0.5, affect='EDGES')
+    if eben:
+        eben = [e for e in eben if e.is_valid]
+        bmesh.ops.bevel(bm, geom=eben, offset=min(0.4, r), segments=2, profile=0.5, affect='EDGES')
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.normal_update()
     if woelbung:
@@ -43,6 +55,8 @@ def box(name, b, h, t, x0, z0, y0, bevel, woelbung, keder_hoehe=None, verts_sub=
             for i in range(3):
                 if i != k:
                     d *= max(0.0, 1 - abs(c[i]) ** 2.5)
+            if k == 0 and (('links' in flach and n.x < 0) or ('rechts' in flach and n.x > 0)):
+                d = 0.0   # ebene Stossseite
             v.co += n * d
         bm.normal_update()
     # UV: Box-Projektion je Flaeche nach dominanter Normale, Einheit Meter
@@ -74,7 +88,7 @@ def woelb(c, woelbung, k):
             d *= max(0.0, 1 - abs(c[i]) ** 2.5)
     return d
 
-def keder(name, b, t, h, x0, y0, z0, bevel, woelbung, naht=0, oben=False, dicke=0.4):
+def keder(name, b, t, h, x0, y0, z0, bevel, woelbung, naht=0, oben=False, dicke=0.4, flach=()):
     """Kedernaht als Schnur um den Koerper b x t x h (lokale Koordinaten wie box()).
     oben=False: waagrecht auf den Seitenflaechen bei lokaler Hoehe naht, folgt der Woelbung.
     oben=True: auf der gerundeten Oberkante (45-Grad-Punkt der Rundung)."""
@@ -123,6 +137,8 @@ def keder(name, b, t, h, x0, y0, z0, bevel, woelbung, naht=0, oben=False, dicke=
                 n = (n[0] / ln, n[1] / ln, 0.0)
                 k = 0 if abs(n[0]) >= abs(n[1]) else 1
             d = woelb(c, woelbung, k)
+            if k == 0 and (('links' in flach and n[0] < 0) or ('rechts' in flach and n[0] > 0)):
+                d = 0.0
             ausg.append((x + n[0] * d, y + n[1] * d, zk))
     sp.points.add(len(ausg) - 1)
     for p, (x, y, zz) in zip(sp.points, ausg):
@@ -140,14 +156,23 @@ def element(code, e):
     armR = e['armBreite'] if e['arm'] == 'rechts' else 0
     sitzB = b - armL - armR
     armT = e['armTiefe'] or t
+    # Stossseiten: wo ein Nachbarelement oder eine Armlehne anliegt, bleibt die Seite eben.
+    # Beim Longchair ragt der Sitz ueber die Armlehne hinaus, dort bleibt die Aussenseite rund.
+    ende = e['ende']
+    sitz_flach = set()
+    if ende != 'links' or (e['arm'] == 'links' and not e['longchair']): sitz_flach.add('links')
+    if ende != 'rechts' or (e['arm'] == 'rechts' and not e['longchair']): sitz_flach.add('rechts')
+    ruecken_flach = set()
+    if ende != 'links' or e['arm'] == 'links': ruecken_flach.add('links')
+    if ende != 'rechts' or e['arm'] == 'rechts': ruecken_flach.add('rechts')
     # Sitzblock: ein Koerper, oben staerker gerundet
-    box('sitz', sitzB - 0.4, sh, t - 0.4, armL + 0.2, 0, -0.2, 3.2, 1.4)
-    keder('keder_sitz', sitzB - 0.4, t - 0.4, sh, armL + 0.2, -0.2, 0, 3.2, 1.4, naht=sh - KEDER)
+    box('sitz', sitzB - 0.2, sh, t - 0.4, armL + 0.1, 0, -0.2, 3.2, 1.4, flach=sitz_flach)
+    keder('keder_sitz', sitzB - 0.2, t - 0.4, sh, armL + 0.1, -0.2, 0, 3.2, 1.4, naht=sh - KEDER, flach=sitz_flach)
     # Rueckenplatte
     rx, rb = e['ruecken']
     rh = h - sh + 2
-    box('ruecken', rb, rh, RD, rx, sh - 2, 0, 3.5, 1.6)
-    keder('keder_ruecken', rb, RD, rh, rx, 0, sh - 2, 3.5, 1.6, oben=True)
+    box('ruecken', rb, rh, RD, rx, sh - 2, 0, 3.5, 1.6, flach=ruecken_flach)
+    keder('keder_ruecken', rb, RD, rh, rx, 0, sh - 2, 3.5, 1.6, oben=True, flach=ruecken_flach)
     # Armlehnen
     for seite, breite in (('links', armL), ('rechts', armR)):
         if not breite:

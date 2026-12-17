@@ -40,7 +40,7 @@
 
 (typeof window !== 'undefined' ? window : globalThis).SOFATREND_PLANER = (() => {
   const H = { hoehe: 74, sitzhoehe: 40 };
-  const T = 105, LC = 160, ARM = 26, RAND = 1.5;
+  const T = 105, LC = 160, ARM = 26, RAND = 0.3;   /* Rueckenplatten stossen fast buendig */
   const el = (name, breite, tiefe, arm, ruecken, ende, longchair) =>
     Object.assign({ name, breite, tiefe, arm, armBreite: arm ? ARM : 0, armTiefe: arm ? T : 0,
                     ruecken, ende, longchair: !!longchair, bild: null }, H);
