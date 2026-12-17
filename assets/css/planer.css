@@ -149,3 +149,10 @@
 @media (prefers-reduced-motion: reduce) {
   .pl-tile, .pl-row__btn { transition: none; }
 }
+
+/* Elemente, die an der aktuellen Reihe nicht anschliessen */
+.pl-tile:disabled, .pl-tile.is-passt-nicht { opacity: .45; cursor: not-allowed; }
+.pl-tile:disabled:hover { border-color: var(--sand-2); color: var(--ink-2); }
+.pl-tile:disabled .pl-tile__add { color: var(--muted); }
+.pl-hinweis--reihe { margin-bottom: .75rem; }
+.pl-hinweis[hidden] { display: none; }

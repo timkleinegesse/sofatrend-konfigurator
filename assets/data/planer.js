@@ -1,82 +1,133 @@
 /* ==========================================================================
    Planer-Daten: Modelle mit anreihbaren Elementen fuer den 3D-Planer.
 
-   Typologie der Modena nach den 3D-Renders des Herstellers (OneDrive,
-   Konfigurator/3D/Modena): 15 Einzeltypen.
-     - Mittelelement (ohne Armlehne)
-     - Element mit Armlehne links / rechts, je 3 Breiten (S, M, L)
-     - Offener Abschluss links / rechts, je 2 Breiten (Sitz laeuft seitlich
-       ueber die Rueckenlehne hinaus)
-     - Longchair mit Armlehne links / rechts, je 2 Breiten (Armlehne nur auf
-       der normalen Tiefe, Sitz laeuft nach vorne weiter)
+   Modena nach der Typen- und Preisliste des Werks (25002 MODENA, gueltig bis
+   31.12.2026; OneDrive: Sofatrend/Website-Material/Preislisten/Freie Modelle).
+   Bezeichnungen, Artikelnummern und Masse (B x T in cm) sind daraus uebernommen:
+     Grundmasse: Gesamthoehe 70, Gesamttiefe 115, Sitztiefe 85, Sitzhoehe 41,
+     Armlehne (AT) 28 cm breit. Fuss laut Liste: Kunststofffuss schwarz
+     (optionaler Holzrahmen gegen Aufpreis wird hier nicht angeboten).
+     SR = Sitzbreite (100 / 120 / 140 cm). 1AL = 1-Sitzer Armlehne links,
+     1AR = rechts, 1ALR = beidseitig, 1oA = ohne Armlehne.
 
-   ACHTUNG: Alle Masse (cm) sind SCHAETZUNGEN aus den Renders. Verhaeltnisse
-   der Breiten zueinander sind gemessen, der absolute Massstab ist ueber eine
-   angenommene Sitzhoehe von 40 cm abgeleitet (Mittelelement = 100 cm). Vor
-   Freischaltung mit der Typenliste des Werks abgleichen. Aus den Front- und
-   Rueckansichten der Kombis: Armlehne und Ruecken gleich stark, laut Werk
-   etwas breiter als in den Renders geschaetzt (hier 30 cm), Rueckenplatte
-   buendig mit der Elementkante (Platten benachbarter Elemente stossen ohne
-   Spalt aneinander), Oberkante Ruecken/Armlehne ca. 34 cm ueber dem Sitz.
-   Laut Werk gibt es bei der Modena keinen Sichtholzrahmen und nur den kleinen
-   schwarzen Metallfuss; dessen Hoehe (3 cm) ist geschaetzt.
+   Anreihregeln (siehe planer-modell.js): jedes Element hat je Seite einen
+   Anschluss:
+     offen       Anreihseite, braucht ein Nachbarelement
+     arm         Armlehne (fertiges Ende)
+     abschluss   Abschlussteil (fertiges Ende)
+     longchair   Longchair-Ende (fertiges Ende, kein Anbau davor/dahinter)
+     eck         "ueber Eck" angebautes Abschlussteil: liegt vor einer Armlehne
+   Erlaubte Stoesse: offen|offen, arm|eck, eck|arm. Eine Zusammenstellung ist
+   vollstaendig, wenn beide Enden fertig sind (arm, abschluss, longchair).
+   Richtungswechsel: Spitzecke (ecke) dreht die Reihe um 90 Grad nach vorn;
+   Abschlussteile "ueber Eck" (eckAnbau) liegen quer vor der Armlehne, wie in
+   den Werksvorschlaegen 3A/3B. Hoechstens zwei Richtungswechsel.
 
    Kuerzel (im Link gespeichert, nicht aendern):
-     m        Mittelelement
-     al1-3    Armlehne links S/M/L          ar1-3  Armlehne rechts S/M/L
-     ol1-2    offener Abschluss links S/L   or1-2  offener Abschluss rechts S/L
-     ll1-2    Longchair links S/L           lr1-2  Longchair rechts S/L
-   Alte Kuerzel aus frueheren Links: al, ar, o, lr (siehe aliase).
+     1oa-100/120/140   1-Sitzer ohne Armlehne
+     1al-…, 1ar-…      1-Sitzer Armlehne links / rechts
+     1alr-…            1-Sitzer Armlehne links und rechts (steht allein)
+     abl-100/120, abr-…        1-Sitzer + Abschlussteil links / rechts
+     abl-…-eck, abr-…-eck      dasselbe Teil, ueber Eck vor der Armlehne
+     lcl-100/120, lcr-…        Longchair links / rechts
+     se                        Spitzecke
+   Alte Kuerzel aus frueheren Links: siehe aliase.
 
    Felder je Element:
-     breite, tiefe        Aussenmass
-     hoehe                Oberkante Rueckenlehne/Armlehne ohne Fuss
-     sitzhoehe            Oberkante Sitz ohne Fuss
-     arm                  'links' | 'rechts' | null
+     name, en             Bezeichnung (de/en), kurz = Werksbezeichnung, artikel = Artikel-Nr.
+     breite, tiefe        Aussenmass (cm)
+     hoehe, sitzhoehe     Oberkanten ohne Fuss (Gesamthoehe 70 und Sitzhoehe 41
+                          ergeben sich mit dem Fuss)
+     arm                  'links' | 'rechts' | 'beide' | null
      armBreite, armTiefe  Armlehne (Tiefe < tiefe beim Longchair)
      ruecken              [x, breite] der Rueckenlehne, x ab linker Kante
-     ende                 'links' | 'rechts' | null: gehoert an dieses Ende
+     anschluss            { links, rechts } wie oben
      longchair            Sitz tiefer als die Reihe
+     ecke                 Spitzecke: zweiter Ruecken rechts, Reihe dreht danach
+     eckAnbau             'links' | 'rechts': Abschlussteil quer vor der Armlehne
+     modell               Name des GLB (wenn nicht gleich dem Kuerzel)
    ========================================================================== */
 
 (typeof window !== 'undefined' ? window : globalThis).SOFATREND_PLANER = (() => {
-  const H = { hoehe: 74, sitzhoehe: 40 };
-  const T = 105, LC = 160, ARM = 30, RAND = 0;   /* Armlehne und Ruecken gleich stark; Rueckenplatten stossen buendig */
-  const el = (name, breite, tiefe, arm, ruecken, ende, longchair) =>
-    Object.assign({ name, breite, tiefe, arm, armBreite: arm ? ARM : 0, armTiefe: arm ? T : 0,
-                    ruecken, ende, longchair: !!longchair, bild: null }, H);
-  const armL = (name, b, t, lc) => el(name, b, t, 'links',  [ARM, b - ARM - RAND], 'links',  lc);
-  const armR = (name, b, t, lc) => el(name, b, t, 'rechts', [RAND, b - ARM - RAND], 'rechts', lc);
+  const FUSS = 3;                                  /* Fusshoehe (geschaetzt, nicht in der Liste) */
+  const H = { hoehe: 70 - FUSS, sitzhoehe: 41 - FUSS };
+  const T = 115, LC = 188, ARM = 28;
+  const el = (p) => Object.assign({ arm: null, armBreite: 0, armTiefe: 0, longchair: false, ecke: false,
+                                    eckAnbau: null, modell: null }, H, p);
+  const art = (nr, sr) => nr + '-' + sr + '-002';
+  const E = {};
+  [100, 120, 140].forEach(sr => {
+    E['1oa-' + sr] = el({ name: '1-Sitzer ohne Armlehne SR' + sr, en: 'Single seat without armrest SR' + sr,
+      kurz: '1oA SR' + sr, artikel: art('010', sr), breite: sr, tiefe: T,
+      ruecken: [0, sr], anschluss: { links: 'offen', rechts: 'offen' } });
+    E['1al-' + sr] = el({ name: '1-Sitzer Armlehne links SR' + sr, en: 'Single seat, armrest left SR' + sr,
+      kurz: '1AL SR' + sr, artikel: art('011', sr), breite: sr + ARM, tiefe: T,
+      arm: 'links', armBreite: ARM, armTiefe: T, ruecken: [ARM, sr],
+      anschluss: { links: 'arm', rechts: 'offen' } });
+    E['1ar-' + sr] = el({ name: '1-Sitzer Armlehne rechts SR' + sr, en: 'Single seat, armrest right SR' + sr,
+      kurz: '1AR SR' + sr, artikel: art('013', sr), breite: sr + ARM, tiefe: T,
+      arm: 'rechts', armBreite: ARM, armTiefe: T, ruecken: [0, sr],
+      anschluss: { links: 'offen', rechts: 'arm' } });
+    E['1alr-' + sr] = el({ name: '1-Sitzer Armlehne links und rechts SR' + sr, en: 'Single seat, armrests both sides SR' + sr,
+      kurz: '1ALR SR' + sr, artikel: art('012', sr), breite: sr + 2 * ARM, tiefe: T,
+      arm: 'beide', armBreite: ARM, armTiefe: T, ruecken: [ARM, sr],
+      anschluss: { links: 'arm', rechts: 'arm' } });
+  });
+  [100, 120].forEach(sr => {
+    const AB = 40;   /* Abschlussteil: Sitz laeuft 40 cm ueber den Ruecken hinaus (140 = 100 + 40) */
+    E['abl-' + sr] = el({ name: '1-Sitzer + Abschlussteil links SR' + sr, en: 'Single seat + end section left SR' + sr,
+      kurz: '1oA+Abschlussteil links SR' + sr, artikel: art('141', sr), breite: sr + AB, tiefe: T,
+      ruecken: [AB, sr], anschluss: { links: 'abschluss', rechts: 'offen' } });
+    E['abr-' + sr] = el({ name: '1-Sitzer + Abschlussteil rechts SR' + sr, en: 'Single seat + end section right SR' + sr,
+      kurz: '1oA+Abschlussteil rechts SR' + sr, artikel: art('143', sr), breite: sr + AB, tiefe: T,
+      ruecken: [0, sr], anschluss: { links: 'offen', rechts: 'abschluss' } });
+    E['abl-' + sr + '-eck'] = el(Object.assign({}, E['abl-' + sr], {
+      name: '1-Sitzer + Abschlussteil links SR' + sr + ', über Eck', en: 'Single seat + end section left SR' + sr + ', corner',
+      anschluss: { links: 'abschluss', rechts: 'eck' }, eckAnbau: 'links', modell: 'abl-' + sr }));
+    E['abr-' + sr + '-eck'] = el(Object.assign({}, E['abr-' + sr], {
+      name: '1-Sitzer + Abschlussteil rechts SR' + sr + ', über Eck', en: 'Single seat + end section right SR' + sr + ', corner',
+      anschluss: { links: 'eck', rechts: 'abschluss' }, eckAnbau: 'rechts', modell: 'abr-' + sr }));
+    E['lcl-' + sr] = el({ name: 'Longchair links SR' + sr, en: 'Longchair left SR' + sr,
+      kurz: 'Longchair links SR' + sr, artikel: art('041', sr), breite: sr + ARM, tiefe: LC,
+      arm: 'links', armBreite: ARM, armTiefe: T, ruecken: [ARM, sr], longchair: true,
+      anschluss: { links: 'longchair', rechts: 'offen' } });
+    E['lcr-' + sr] = el({ name: 'Longchair rechts SR' + sr, en: 'Longchair right SR' + sr,
+      kurz: 'Longchair rechts SR' + sr, artikel: art('043', sr), breite: sr + ARM, tiefe: LC,
+      arm: 'rechts', armBreite: ARM, armTiefe: T, ruecken: [0, sr], longchair: true,
+      anschluss: { links: 'offen', rechts: 'longchair' } });
+  });
+  E.se = el({ name: 'Spitzecke', en: 'Corner element', kurz: 'Spitzecke', artikel: '080-085-002',
+    breite: T, tiefe: T, ruecken: [0, T], ecke: true, anschluss: { links: 'offen', rechts: 'offen' } });
 
   return {
     modena: {
       name: 'Modena',
       seite: 'https://timkleinegesse.github.io/mywebsite/modell-modena.html',
-      standard: ['al1', 'm', 'lr1'],
-      elemente: {
-        m:   el('Mittelelement', 100, T, null, [RAND, 100 - 2 * RAND], null),
-        al1: armL('Armlehne links S', 125, T), al2: armL('Armlehne links M', 145, T), al3: armL('Armlehne links L', 165, T),
-        ar1: armR('Armlehne rechts S', 125, T), ar2: armR('Armlehne rechts M', 145, T), ar3: armR('Armlehne rechts L', 165, T),
-        /* offener Abschluss: Ruecken sitzt am geschlossenen Ende, Sitz laeuft ca. 42 cm ueber */
-        ol1: el('Offener Abschluss links S',  140, T, null, [140 - RAND - 97, 97], 'links', false),
-        ol2: el('Offener Abschluss links L',  160, T, null, [160 - RAND - 116, 116], 'links', false),
-        or1: el('Offener Abschluss rechts S', 140, T, null, [RAND, 97], 'rechts', false),
-        or2: el('Offener Abschluss rechts L', 160, T, null, [RAND, 116], 'rechts', false),
-        ll1: armL('Longchair links S', 125, LC, true), ll2: armL('Longchair links L', 145, LC, true),
-        lr1: armR('Longchair rechts S', 125, LC, true), lr2: armR('Longchair rechts L', 145, LC, true)
-      },
+      /* Werksvorschlag 1: 1AL SR120 + 1AR SR120 = 296 x 115 cm */
+      standard: ['1al-120', '1ar-120'],
+      elemente: E,
       /* Kacheln im Schritt Elemente, gruppiert */
       gruppen: [
-        { name: 'Mit Armlehne', kuerzel: ['al1', 'al2', 'al3', 'ar1', 'ar2', 'ar3'] },
-        { name: 'Mittelelement', kuerzel: ['m'] },
-        { name: 'Offener Abschluss', kuerzel: ['ol1', 'ol2', 'or1', 'or2'] },
-        { name: 'Longchair', kuerzel: ['ll1', 'll2', 'lr1', 'lr2'] }
+        { name: '1-Sitzer Armlehne links', en: 'Single seat, armrest left', kuerzel: ['1al-100', '1al-120', '1al-140'] },
+        { name: '1-Sitzer ohne Armlehne', en: 'Single seat without armrest', kuerzel: ['1oa-100', '1oa-120', '1oa-140'] },
+        { name: '1-Sitzer Armlehne rechts', en: 'Single seat, armrest right', kuerzel: ['1ar-100', '1ar-120', '1ar-140'] },
+        { name: '1-Sitzer + Abschlussteil', en: 'Single seat + end section', kuerzel: ['abl-100', 'abl-120', 'abr-100', 'abr-120'] },
+        { name: 'Abschlussteil über Eck (quer vor der Armlehne)', en: 'End section around the corner (across, in front of the armrest)',
+          kuerzel: ['abl-100-eck', 'abl-120-eck', 'abr-100-eck', 'abr-120-eck'] },
+        { name: 'Longchair', en: 'Longchair', kuerzel: ['lcl-100', 'lcl-120', 'lcr-100', 'lcr-120'] },
+        { name: 'Spitzecke', en: 'Corner element', kuerzel: ['se'] },
+        { name: '1-Sitzer Armlehne links und rechts (Einzelsofa)', en: 'Single seat, armrests both sides (stand-alone)',
+          kuerzel: ['1alr-100', '1alr-120', '1alr-140'] }
       ],
-      aliase: { al: 'al1', ar: 'ar1', o: 'm', lr: 'lr1' },
-      /* Rueckenlehne: niedrige, duenne Platte auf dem Sitzblock */
-      ruecken: { dicke: ARM },   /* Ruecken so stark wie die Armlehne */
-      /* Einziger Fuss: kleiner schwarzer Metallfuss (keine Wahl, kein Sichtholzrahmen) */
-      fuss: { name: 'Metallfuß schwarz', hoehe: 3, farbe: '#1d1913' }
+      /* Kuerzel frueherer Links (geschaetzte Typologie) -> naechstliegendes Werksteil */
+      aliase: { al: '1al-100', al1: '1al-100', al2: '1al-120', al3: '1al-140',
+                ar: '1ar-100', ar1: '1ar-100', ar2: '1ar-120', ar3: '1ar-140',
+                o: '1oa-100', m: '1oa-100',
+                ol1: 'abl-100', ol2: 'abl-120', or1: 'abr-100', or2: 'abr-120',
+                lr: 'lcr-100', ll1: 'lcl-100', ll2: 'lcl-120', lr1: 'lcr-100', lr2: 'lcr-120' },
+      ruecken: { dicke: ARM },   /* Ruecken so stark wie die Armlehne (28 cm) */
+      /* Einziger Fuss (laut Liste Kunststofffuss schwarz; kein Holzrahmen im Konfigurator) */
+      fuss: { name: 'Fuß schwarz', hoehe: FUSS, farbe: '#1d1913' }
     }
   };
 })();

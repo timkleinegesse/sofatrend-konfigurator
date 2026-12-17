@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Element-Bühne (nur für tests/elemente-bilder.mjs)</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/planer.css">
+<link rel="stylesheet" href="../assets/css/konfigurator.css">
+<style>html,body{margin:0;background:#fff}.kf-view{width:1200px;height:800px;position:relative}</style>
+<script src="../assets/data/stoffe.js"></script>
+<script src="../assets/data/planer.js"></script>
+</head>
+<body>
+<div class="pl-view kf-view" id="buehne"></div>
+<script type="module">
+  /* Zeigt eine Elementfolge ohne Anreihpruefung: ?k1,k2/qualitaet/farbe (Query, damit jede Folge neu laedt) */
+  import { anordnung, stoffBild, stoffZuZustand } from '../assets/js/planer-modell.js';
+  import { erzeugeSzene } from '../assets/js/planer-szene.js';
+  const [liste, q, f] = decodeURIComponent(location.search.replace(/^\?/, "")).split("/");
+  const z = { modell: 'modena', elemente: liste.split(',').filter(Boolean), qualitaet: q || 'glory', farbe: f || 'natural-01' };
+  const { stoff, farbe } = stoffZuZustand(z, window.SOFATREND_STOFFE);
+  const szene = erzeugeSzene(document.getElementById('buehne'), { animation: false, modellPfad: '../assets/modelle/' });
+  szene.setze(anordnung(z, window.SOFATREND_PLANER), z, window.SOFATREND_PLANER, '../' + stoffBild(stoff, farbe, true));
+  szene.blick('perspektive', false);
+  window.buehneFertig = true;
+</script>
+</body>
+</html>

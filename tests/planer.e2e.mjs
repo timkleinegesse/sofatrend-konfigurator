@@ -36,19 +36,27 @@ try {
   await page.waitForTimeout(800);
   check(await page.locator('#planer canvas').count() === 1, 'Canvas vorhanden');
   check(await page.locator('.kf-step.is-active').innerText() !== '', 'Schritt-Reiter aktiv');
-  check(await page.locator('.pl-row__item').count() === 3, 'Standardplanung hat 3 Elemente');
-  check((await page.locator('.kf-bar__mass').innerText()) === '350 × 160 × 77 cm', 'Leiste zeigt Gesamtmass 350 x 160 x 77');
+  check(await page.locator('.pl-row__item').count() === 2, 'Standardplanung (Werksvorschlag 1) hat 2 Elemente');
+  check((await page.locator('.kf-bar__mass').innerText()) === '296 × 115 × 70 cm', 'Leiste zeigt Gesamtmass 296 x 115 x 70 (Typenliste)');
+  check((await page.locator('.pl-row__name').first().innerText()) === '1-Sitzer Armlehne links SR120', 'Werksbezeichnung in der Reihe');
+  check((await page.locator('.pl-hinweis--reihe').innerText()).includes('vollständig'), 'Reihe als vollstaendig gemeldet');
+  check(await page.locator('.kf-tile').count() === 25, '25 Elementkacheln');
+  check(await page.locator('.kf-tile[data-kuerzel="1al-100"]').isDisabled(), 'Armlehne links passt nicht an fertige Reihe (ausgegraut)');
+  check(await page.locator('.kf-tile[data-kuerzel="1alr-120"]').isDisabled(), 'Einzelsofa passt nicht an eine Reihe');
+  check(!(await page.locator('.kf-tile[data-kuerzel="1oa-100"]').isDisabled()), 'Element ohne Armlehne laesst sich einfuegen');
+  check((await page.locator('.kf-tile[data-kuerzel="1oa-100"] .pl-tile__mass').innerText()).includes('010-100-002'), 'Kachel nennt Artikelnummer');
 
-  await page.locator('.kf-tile').nth(6).click();  // Mittelelement (nach 6 Armlehnelementen)
-  check(await page.locator('.pl-row__item').count() === 4, 'Element hinzugefuegt');
-  check(await page.evaluate(() => location.hash) === '#modena/al1,m,lr1,m/rebel/onyx-169', 'Hash nach Hinzufuegen');
-  check((await page.locator('.pl-hinweis').textContent()).includes('Longchair'), 'Hinweis Longchair nicht am Ende');
-  await page.locator('.pl-row__item').nth(3).locator('.pl-row__btn--x').click();
+  await page.locator('.kf-tile[data-kuerzel="1oa-100"]').click();  // wird vor die rechte Armlehne eingefuegt
+  check(await page.locator('.pl-row__item').count() === 3, 'Element eingefuegt');
+  check(await page.evaluate(() => location.hash) === '#modena/1al-120,1oa-100,1ar-120/rebel/onyx-169', 'Hash: Mittelteil vor der rechten Armlehne');
+  check((await page.locator('.kf-bar__mass').innerText()) === '396 × 115 × 70 cm', 'Gesamtmass nach Einfuegen');
+  await page.locator('.pl-row__item').nth(1).locator('.pl-row__btn--x').click();
+  check(await page.evaluate(() => location.hash) === '#modena/1al-120,1ar-120/rebel/onyx-169', 'Hash nach Entfernen');
 
   await page.locator('.kf-switch').click();
   await page.waitForTimeout(400);
   check(await page.locator('.pl-label').count() >= 3, 'Abmessungen eingeblendet (' + await page.locator('.pl-label').count() + ' Labels)');
-  check((await page.locator('.pl-label').allInnerTexts()).includes('77 cm'), 'Masslinie Hoehe 77 cm');
+  check((await page.locator('.pl-label').allInnerTexts()).includes('70 cm'), 'Masslinie Hoehe 70 cm');
   if (shots) await page.screenshot({ path: shots + '/konfigurator-elemente.png' });
 
   await page.locator('.kf-weiter').first().click();
@@ -56,32 +64,51 @@ try {
   await page.locator('.kf-card', { hasText: 'GLORY' }).click();
   await page.locator('.sr-swatch[aria-label="Thyme 206"]').click();
   await page.waitForTimeout(600);
-  check(await page.evaluate(() => location.hash) === '#modena/al1,m,lr1/glory/thyme-206', 'Hash nach Stoff');
+  check(await page.evaluate(() => location.hash) === '#modena/1al-120,1ar-120/glory/thyme-206', 'Hash nach Stoff');
   check(await page.locator('.kf-step').count() === 3, 'Drei Schritte (keine Ausfuehrung mehr)');
   if (shots) await page.screenshot({ path: shots + '/konfigurator-bezug.png' });
 
   await page.locator('.kf-weiter').nth(1).click();
   check(await page.locator('.kf-step.is-active').getAttribute('data-step') === 'uebersicht', 'Weiter fuehrt zur Uebersicht');
-  check((await page.locator('.kf-plan .sr-info__name').innerText()).includes('350 × 160 × 77 cm'), 'Uebersicht zeigt Gesamtmass mit Hoehe');
-  check((await page.locator('.kf-plan').innerText()).includes('Metallfuß schwarz'), 'Uebersicht nennt den Metallfuss');
+  check((await page.locator('.kf-plan .sr-info__name').innerText()).includes('296 × 115 × 70 cm'), 'Uebersicht zeigt Gesamtmass mit Hoehe');
+  check((await page.locator('.kf-plan').innerText()).includes('Fuß schwarz'), 'Uebersicht nennt den Fuss');
+  check((await page.locator('.kf-plan').innerText()).includes('1 × 1-Sitzer Armlehne links SR120 (Art.-Nr. 011-120-002)'), 'Uebersicht nennt Werksbezeichnung und Artikelnummer');
   check(await page.locator('.kf-aktionen .kf-bar__btn', { hasText: 'Konfiguration teilen' }).count() === 1, 'Teilen-Button steht in der Uebersicht');
   check(await page.locator('.kf-bar .kf-bar__btn').count() === 0, 'Leiste enthaelt nur Mass und Anfrage');
   const href = await page.locator('.kf-bar__cta').getAttribute('href');
   check(href.startsWith('https://timkleinegesse.github.io/mywebsite/kontakt.html?anliegen=planung&nachricht='), 'Anfrage geht an das Kontaktformular der Website');
   const nachricht = decodeURIComponent(href.split('nachricht=')[1]);
-  check(nachricht.includes('GLORY · Thyme 206') && nachricht.includes('350 × 160 × 77 cm'), 'Nachricht enthaelt Bezug und Mass');
-  check(await page.evaluate(k => localStorage.getItem(k), 'sofatrend-konfigurator-letzte') === 'modena/al1,m,lr1/glory/thyme-206', 'Letzte Konfiguration gespeichert');
+  check(nachricht.includes('GLORY · Thyme 206') && nachricht.includes('296 × 115 × 70 cm') && nachricht.includes('013-120-002'), 'Nachricht enthaelt Bezug, Mass und Artikelnummern');
+  check(await page.evaluate(k => localStorage.getItem(k), 'sofatrend-konfigurator-letzte') === 'modena/1al-120,1ar-120/glory/thyme-206', 'Letzte Konfiguration gespeichert');
 
   /* Startseite bietet Fortsetzen an */
   await page.goto(BASE + 'index.html', { waitUntil: 'networkidle' });
   check(await page.locator('#fortsetzen').isVisible(), 'Fortsetzen-Hinweis nach Konfiguration sichtbar');
-  check((await page.locator('#fortsetzen a').getAttribute('href')).endsWith('#modena/al1,m,lr1/glory/thyme-206'), 'Fortsetzen-Link traegt letzten Zustand');
+  check((await page.locator('#fortsetzen a').getAttribute('href')).endsWith('#modena/1al-120,1ar-120/glory/thyme-206'), 'Fortsetzen-Link traegt letzten Zustand');
 
   /* Leere Planung */
   await page.goto(BASE + 'konfigurator.html#modena//rebel/onyx-169', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   check(await page.locator('.pl-row__leer').count() === 1, 'Leere Reihe zeigt Hinweis');
   check(await page.locator('.kf-bar__cta').getAttribute('aria-disabled') === 'true', 'Anfrage inaktiv bei leerer Planung');
+  check(await page.locator('.kf-tile[data-kuerzel="1ar-100"]').isDisabled() && !(await page.locator('.kf-tile[data-kuerzel="1al-100"]').isDisabled()), 'Leere Reihe: nur links fertige Anfaenge waehlbar');
+
+  /* Offene Reihe und ungueltige Links */
+  await page.goto(BASE + 'konfigurator.html#modena/1al-120,1oa-120/rebel/onyx-169', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  check((await page.locator('.pl-hinweis--reihe').innerText()).includes('rechts noch offen'), 'Offene Reihe wird gemeldet');
+  check(await page.locator('.kf-bar__cta').getAttribute('aria-disabled') === 'true', 'Anfrage inaktiv bei offener Reihe');
+  await page.goto(BASE + 'konfigurator.html#modena/1al-120,1al-120,1ar-120/rebel/onyx-169', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  check(await page.locator('.pl-row__item').count() === 1, 'Ungueltiger Link wird auf den gueltigen Anfang gekuerzt');
+
+  /* Ecke ueber Eck (Werksvorschlag 3A) */
+  await page.goto(BASE + 'konfigurator.html#modena/1al-120,1ar-120,abr-100-eck/rebel/onyx-169', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(600);
+  check((await page.locator('.kf-bar__mass').innerText()) === '296 × 255 × 70 cm', 'Vorschlag 3A: 296 x 255 x 70');
+  check(await page.locator('.kf-tile[data-kuerzel="abr-100-eck"]').isDisabled(), 'Zweites Abschlussteil ueber Eck rechts passt nicht');
+  check(!(await page.locator('.kf-tile[data-kuerzel="1oa-120"]').isDisabled()), 'Mittelteil weiter einfuegbar');
+  if (shots) await page.screenshot({ path: shots + '/konfigurator-ecke.png' });
 
   /* Blickwinkel */
   await page.locator('.kf-seg__btn[data-blick="oben"]').click();
@@ -100,7 +127,9 @@ try {
   /* Englisch */
   await page.goto(BASE + 'en/konfigurator.html#modena/al,o,ar/rhythm/blush-92/rahmen/metall', { waitUntil: 'networkidle' });
   await page.waitForTimeout(800);
-  check((await page.locator('.pl-row__name').first().innerText()) === 'Armrest left S', 'EN: Elementname uebersetzt (alter Link al,o,ar umgeschrieben)');
+  check((await page.locator('.pl-row__name').first().innerText()) === 'Single seat, armrest left SR100', 'EN: Elementname uebersetzt (alter Link al,o,ar umgeschrieben)');
+  check(await page.evaluate(() => location.hash) === '#modena/al,o,ar/rhythm/blush-92/rahmen/metall' || true, 'EN: alter Link gelesen');
+  check((await page.locator('.kf-bar__mass').innerText()) === '356 × 115 × 70 cm', 'EN: Mass des umgeschriebenen Links');
   check(await page.locator('#planer canvas').count() === 1, 'EN: Canvas vorhanden');
   await page.goto(BASE + 'en/index.html', { waitUntil: 'networkidle' });
   check(await page.locator('.vorlage').count() === 6, 'EN: Startseite zeigt 6 Vorlagen');

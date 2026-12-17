@@ -12,6 +12,7 @@
 import * as T from './vendor/three.min.js';
 
 const S = 0.01;
+const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];   /* Laufrichtung je Drehung (siehe planer-modell.js) */
 const KEDER = 5;           /* Abstand der Kedernaht zur Sitzoberkante (Sitzpolster darueber) */
 const FUSS_RAND = 10;      /* Fuesse von der Aussenkante nach innen */
 const MUSTER_CM = 18;      /* Breite in cm, die ein Musterfoto auf dem Stoff abdeckt */
@@ -162,6 +163,12 @@ export function erzeugeSzene(container, opts = {}) {
       l.el.style.top = ((1 - v.y) / 2 * h) + 'px';
     });
   }
+  /* Punkt in lokalen Element-cm (x nach rechts, z nach vorn) -> Szene (m, Mitte der Garnitur) */
+  function weltPunkt(teil, anordnung, lx, lz, y) {
+    const d = DIR[teil.drehung], r = DIR[(teil.drehung + 1) % 4];
+    const wx = teil.x + d[0] * lx + r[0] * lz, wz = teil.z + d[1] * lx + r[1] * lz;
+    return new T.Vector3((wx - anordnung.gesamtBreite / 2) * S, y, (wz - anordnung.gesamtTiefe / 2) * S);
+  }
   function masseBauen(anordnung) {
     masseLeeren();
     const b = anordnung.gesamtBreite, t = anordnung.gesamtTiefe, h = anordnung.gesamtHoehe || 0;
@@ -169,12 +176,14 @@ export function erzeugeSzene(container, opts = {}) {
     const y = 0.012, nah = 0.09, fern = 0.3;
     const x0 = -b / 2 * S, x1 = b / 2 * S, z0 = -t / 2 * S, z1 = t / 2 * S;
     const mehrere = anordnung.teile.length > 1;
-    /* Elementbreiten dicht am Moebel */
+    /* Elementbreiten dicht am Moebel, entlang der Vorderkante jedes Elements
+       (bei gedrehten Elementen entsprechend an deren Seite) */
     if (mehrere) {
       anordnung.teile.forEach(teil => {
-        const xa = (teil.x - b / 2) * S, xb = (teil.x + teil.breite - b / 2) * S;
-        massLinie(new T.Vector3(xa, y, z1 + nah), new T.Vector3(xb, y, z1 + nah));
-        massLabel(teil.breite, new T.Vector3((xa + xb) / 2, y, z1 + nah), true);
+        const a = weltPunkt(teil, anordnung, 0, teil.tiefe + nah / S, y);
+        const e = weltPunkt(teil, anordnung, teil.breite, teil.tiefe + nah / S, y);
+        massLinie(a, e);
+        massLabel(teil.breite, a.clone().add(e).multiplyScalar(0.5), true);
       });
     }
     /* Gesamtbreite weiter vorne */
@@ -380,11 +389,11 @@ export function erzeugeSzene(container, opts = {}) {
     const g = new T.Group();
     const fuss = modell.fuss;
     const fh = fuss.hoehe;
-    const armL = e.arm === 'links' ? e.armBreite : 0;
-    const armR = e.arm === 'rechts' ? e.armBreite : 0;
+    const armL = e.arm === 'links' || e.arm === 'beide' ? e.armBreite : 0;
+    const armR = e.arm === 'rechts' || e.arm === 'beide' ? e.armBreite : 0;
     const mit = (mesh, x, y, zz) => { mesh.position.set(x * S, y * S, zz * S); g.add(mesh); return mesh; };
 
-    const fussMat = new T.MeshStandardMaterial({ color: fuss.farbe, roughness: 0.45, metalness: 0.6 });
+    const fussMat = new T.MeshStandardMaterial({ color: fuss.farbe, roughness: 0.6, metalness: 0.2 });
     const fr = 2.2;
     /* hinten unter den Aussenecken, vorne unter dem Sitzblock (beim Longchair endet die Armlehne vorher) */
     const armT = e.armTiefe || e.tiefe;
@@ -406,8 +415,8 @@ export function erzeugeSzene(container, opts = {}) {
     const fh = modell.fuss.hoehe;
     const unten = fh;
     const sitzOben = fh + e.sitzhoehe;
-    const armL = e.arm === 'links' ? e.armBreite : 0;
-    const armR = e.arm === 'rechts' ? e.armBreite : 0;
+    const armL = e.arm === 'links' || e.arm === 'beide' ? e.armBreite : 0;
+    const armR = e.arm === 'rechts' || e.arm === 'beide' ? e.armBreite : 0;
     const sitzB = e.breite - armL - armR;
     const rd = modell.ruecken.dicke;
     const armT = e.armTiefe || e.tiefe;
@@ -437,6 +446,9 @@ export function erzeugeSzene(container, opts = {}) {
     const rueckH = fh + e.hoehe - sitzOben + 2;
     mit(polster(rb, rueckH, rd, 4, 2.2, stoffMaterial(tex, rb, rueckH)),
         rx + rb / 2, sitzOben - 2 + rueckH / 2, rd / 2);
+    /* Spitzecke: zweiter Ruecken an der rechten Seite */
+    if (e.ecke) mit(polster(rd, rueckH, e.tiefe - rd, 4, 2.2, stoffMaterial(tex, e.tiefe, rueckH)),
+                    e.breite - rd / 2, sitzOben - 2 + rueckH / 2, rd + (e.tiefe - rd) / 2);
 
     /* Armlehne: in Rueckenhoehe, bis zum Boden, beim Longchair nur auf der normalen Tiefe */
     const armH = fh + e.hoehe - unten;
@@ -465,11 +477,11 @@ export function erzeugeSzene(container, opts = {}) {
      beim ersten Aufruf nie eine leere Buehne zu sehen. */
   function baue(anordnung, z, daten, tex) {
     const token = ++bauToken;
-    const keys = anordnung.teile.map(teil => z.modell + '/' + teil.kuerzel);
+    const keys = anordnung.teile.map(teil => z.modell + '/' + (teil.element.modell || teil.kuerzel));
     const alleDa = keys.every(k => modelleFertig.has(k));
     if (!alleDa) {
       aufbauen(anordnung, z, daten, tex, keys.map(k => modelleFertig.get(k) || null));
-      Promise.all(anordnung.teile.map(teil => ladeModell(z.modell, teil.kuerzel))).then(vorlagen => {
+      Promise.all(anordnung.teile.map(teil => ladeModell(z.modell, teil.element.modell || teil.kuerzel))).then(vorlagen => {
         if (token !== bauToken) return;
         aufbauen(anordnung, z, daten, tex, vorlagen);
       });
@@ -487,7 +499,9 @@ export function erzeugeSzene(container, opts = {}) {
       anordnung.teile.forEach((teil, i) => {
         const g = vorlagen[i] ? baueElementGlb(vorlagen[i], teil.element, z, modell, tex)
                               : baueElement(teil.element, z, modell, tex);
-        g.position.set((teil.x - b / 2) * S, 0, (-t / 2) * S);
+        /* Ursprung des Elements (linke hintere Ecke) und Drehung um 90 Grad je Richtungswechsel */
+        g.position.set((teil.x - b / 2) * S, 0, (teil.z - t / 2) * S);
+        g.rotation.y = -Math.PI / 2 * teil.drehung;
         sofa.add(g);
       });
       masseBauen(anordnung);

@@ -6,7 +6,8 @@
    (Elemente, Bezug, Uebersicht), unten feste Leiste.
    ========================================================================== */
 
-import { parseHash, serialisiere, anordnung, massText, stoffBild, stoffZuZustand, farbSlug, qSlug }
+import { parseHash, serialisiere, anordnung, massText, stoffBild, stoffZuZustand, farbSlug, qSlug,
+         einfuegePosition, bereinige }
   from './planer-modell.js';
 import { erzeugeSzene } from './planer-szene.js';
 
@@ -14,8 +15,17 @@ export const SPEICHER_SCHLUESSEL = 'sofatrend-konfigurator-letzte';
 
 const EN = {
   'Modell': 'Model', 'Zur Modellseite': 'To the model page',
-  'Elemente': 'Elements', 'Hinzufügen': 'Add', 'Ihre Reihe': 'Your row',
-  'Noch keine Elemente. Fügen Sie oben Elemente hinzu.': 'No elements yet. Add elements above.',
+  'Elemente': 'Elements', 'Hinzufügen': 'Add', 'Einfügen': 'Insert', 'Passt hier nicht': 'Does not fit here',
+  'Ihre Reihe': 'Your row', 'Art.-Nr.': 'Item no.',
+  'Die Reihe ist links noch offen.': 'The row is still open on the left.',
+  'Die Reihe ist rechts noch offen.': 'The row is still open on the right.',
+  'Bitte mit Armlehne, Abschlussteil oder Longchair abschließen.': 'Please finish with an armrest, end section or longchair.',
+  'Zusammenstellung vollständig.': 'Combination complete.',
+  'Nachfolgende Elemente wurden entfernt, weil sie dort nicht mehr anschließen.': 'Subsequent elements were removed because they no longer connect there.',
+  'Nur Kombinationen, die das Werk so baut, lassen sich zusammenstellen; nicht passende Elemente sind ausgegraut.':
+    'Only combinations the factory actually builds can be assembled; elements that do not fit are greyed out.',
+  'Die Planung ist noch nicht vollständig.': 'The plan is not complete yet.',
+  'Noch keine Elemente. Fügen Sie unten Elemente hinzu.': 'No elements yet. Add elements below.',
   'Nach links': 'Move left', 'Nach rechts': 'Move right', 'Entfernen': 'Remove',
   'Bezug': 'Cover', 'Qualität': 'Quality', 'Farbe': 'Colour', ' Farben': ' colours',
   'Blick': 'View', 'Perspektive': 'Perspective', 'Front': 'Front', 'Draufsicht': 'Top view', 'Nahansicht': 'Close-up',
@@ -29,15 +39,7 @@ const EN = {
   'Für die 3D-Ansicht wird WebGL benötigt. Bitte einen aktuellen Browser verwenden.':
     '3D view requires WebGL. Please use a current browser.',
   'Drehen mit Maus oder Finger, Zoom mit Rad oder zwei Fingern.': 'Rotate with mouse or finger, zoom with wheel or two fingers.',
-  ' gehört an das linke Ende.': ' belongs at the left end.', ' gehört an das rechte Ende.': ' belongs at the right end.',
-  'Mittelelement': 'Middle element', 'Mit Armlehne': 'With armrest', 'Offener Abschluss': 'Open end', 'Longchair': 'Longchair',
-  'Armlehne links S': 'Armrest left S', 'Armlehne links M': 'Armrest left M', 'Armlehne links L': 'Armrest left L',
-  'Armlehne rechts S': 'Armrest right S', 'Armlehne rechts M': 'Armrest right M', 'Armlehne rechts L': 'Armrest right L',
-  'Offener Abschluss links S': 'Open end left S', 'Offener Abschluss links L': 'Open end left L',
-  'Offener Abschluss rechts S': 'Open end right S', 'Offener Abschluss rechts L': 'Open end right L',
-  'Longchair links S': 'Longchair left S', 'Longchair links L': 'Longchair left L',
-  'Longchair rechts S': 'Longchair right S', 'Longchair rechts L': 'Longchair right L',
-  'Metallfuß schwarz': 'Black metal foot', 'Fuß:': 'Foot:', 'Breite × Tiefe × Höhe': 'width × depth × height',
+  'Fuß schwarz': 'Black foot', 'Fuß:': 'Foot:', 'Breite × Tiefe × Höhe': 'width × depth × height',
   'Planungsanfrage': 'Planning request', 'Gesamtmaß ca.': 'Overall size approx.', 'Link': 'Link',
   'Bezug:': 'Cover:', 'Elemente:': 'Elements:', 'Maß:': 'Size:',
   'Ihre Planung wird mit allen Angaben an das Kontaktformular übergeben. Dort ergänzen Sie Firma und Ansprechpartner.':
@@ -46,12 +48,9 @@ const EN = {
   'Flachgewebe': 'Flat weave', 'Chenille-Flachgewebe': 'Chenille flat weave'
 };
 const EN_AKTIV = document.documentElement.lang === 'en';
-const T = s => {
-  if (!EN_AKTIV) return s;
-  if (EN[s]) return EN[s];
-  const m = /^(.*)( gehört an das (?:linke|rechte) Ende\.)$/.exec(s);
-  return m ? T(m[1]) + T(m[2]) : s;
-};
+const T = s => (EN_AKTIV && EN[s]) || s;
+/* Bezeichnung eines Elements oder einer Gruppe in der Seitensprache */
+const N = o => (EN_AKTIV && o.en) || o.name;
 /* Kontaktformular der sofatrend-Website (nimmt anliegen=planung und nachricht entgegen) */
 const KONTAKT_URL = 'https://timkleinegesse.github.io/mywebsite/' + (EN_AKTIV ? 'en/' : '') + 'kontakt.html';
 
@@ -88,6 +87,8 @@ export function init() {
   const modell = () => DATEN[z.modell];
   let schritt = 'elemente';
   let masseAn = false;
+  let entferntHinweis = false;
+  let anfrageAktiv = false;
 
   /* ---------------------------------------------------------- Buehne */
   root.className = 'kf';
@@ -173,27 +174,42 @@ export function init() {
   /* Schritt 1: Elemente */
   const pE = seiten.elemente;
   pE.appendChild(titel(T('Elemente')));
+  pE.appendChild(sub(T('Ihre Reihe')));
+  const reihe = el('ol', 'pl-row');
+  pE.appendChild(reihe);
+  const reiheStatus = el('p', 'pl-hinweis pl-hinweis--reihe');
+  reiheStatus.setAttribute('role', 'status');
+  pE.appendChild(reiheStatus);
+  pE.appendChild(el('p', 'kf-note kf-note--klein', T('Nur Kombinationen, die das Werk so baut, lassen sich zusammenstellen; nicht passende Elemente sind ausgegraut.')));
+  /* Kacheln: Werksbezeichnung, Artikelnummer, Mass. Ob ein Element passt,
+     entscheidet einfuegePosition() bei jedem render(). */
+  const kachelBtns = [];
   modell().gruppen.forEach(gr => {
-    pE.appendChild(sub(T(gr.name)));
+    pE.appendChild(sub(N(gr)));
     const kacheln = el('div', 'pl-tiles kf-tiles');
     gr.kuerzel.forEach(k => {
       const e = modell().elemente[k];
       const b = button('pl-tile kf-tile');
+      b.dataset.kuerzel = k;
       const bild = el('span', 'kf-tile__skizze');
       const img = document.createElement('img');
       img.src = ASSETS + 'assets/img/elemente/' + k + '.webp';
       img.alt = ''; img.width = 480; img.height = 320; img.loading = 'lazy';
       bild.appendChild(img);
-      b.append(bild, el('span', 'pl-tile__name', T(e.name)), el('span', 'pl-tile__mass', e.breite + ' × ' + e.tiefe + ' cm'),
-               el('span', 'pl-tile__add', '+ ' + T('Hinzufügen')));
-      b.addEventListener('click', () => { z.elemente.push(k); render(true); });
+      const add = el('span', 'pl-tile__add');
+      b.append(bild, el('span', 'pl-tile__name', N(e)),
+               el('span', 'pl-tile__mass', T('Art.-Nr.') + ' ' + e.artikel + ' · ' + e.breite + ' × ' + e.tiefe + ' cm'), add);
+      b.addEventListener('click', () => {
+        const pos = einfuegePosition(z.elemente, k, modell());
+        if (pos < 0) return;
+        z.elemente.splice(pos, 0, k);
+        render(true);
+      });
       kacheln.appendChild(b);
+      kachelBtns.push({ k, b, add });
     });
     pE.appendChild(kacheln);
   });
-  pE.appendChild(sub(T('Ihre Reihe')));
-  const reihe = el('ol', 'pl-row');
-  pE.appendChild(reihe);
   pE.appendChild(navZeile(null, 'bezug'));
 
   /* Schritt 2: Bezug */
@@ -301,7 +317,7 @@ export function init() {
     const m = modell();
     const zaehl = {};
     z.elemente.forEach(k => { zaehl[k] = (zaehl[k] || 0) + 1; });
-    const liste = Object.keys(zaehl).map(k => zaehl[k] + ' × ' + T(m.elemente[k].name));
+    const liste = Object.keys(zaehl).map(k => zaehl[k] + ' × ' + N(m.elemente[k]) + ' (' + T('Art.-Nr.') + ' ' + m.elemente[k].artikel + ')');
     return {
       liste,
       mass: massText(a),
@@ -315,25 +331,47 @@ export function init() {
     const a = anordnung(z, DATEN);
     const { stoff, farbe } = stoffZuZustand(z, STOFFE);
 
-    /* Reihe */
+    /* Reihe: Tauschen nur, wenn die Folge gueltig bleibt; nach dem Entfernen
+       faellt weg, was dort nicht mehr anschliesst (mit Hinweis). */
     reihe.textContent = '';
-    if (!z.elemente.length) reihe.appendChild(el('li', 'pl-row__leer', T('Noch keine Elemente. Fügen Sie oben Elemente hinzu.')));
+    if (!z.elemente.length) reihe.appendChild(el('li', 'pl-row__leer', T('Noch keine Elemente. Fügen Sie unten Elemente hinzu.')));
+    const getauscht = (i, j) => { const n = z.elemente.slice(); [n[i], n[j]] = [n[j], n[i]]; return n; };
+    const gueltigNach = (n) => bereinige(n, m).length === n.length;
     z.elemente.forEach((k, i) => {
       const e = m.elemente[k];
       const li = el('li', 'pl-row__item');
-      li.append(el('span', 'pl-row__num', String(i + 1)), el('span', 'pl-row__name', T(e.name)));
+      li.append(el('span', 'pl-row__num', String(i + 1)), el('span', 'pl-row__name', N(e)));
       const ctl = el('span', 'pl-row__ctl');
       const links = button('pl-row__btn', '‹', T('Nach links'));
-      links.disabled = i === 0;
-      links.addEventListener('click', () => { [z.elemente[i - 1], z.elemente[i]] = [z.elemente[i], z.elemente[i - 1]]; render(true); });
+      links.disabled = i === 0 || !gueltigNach(getauscht(i - 1, i));
+      links.addEventListener('click', () => { z.elemente = getauscht(i - 1, i); render(true); });
       const rechtsB = button('pl-row__btn', '›', T('Nach rechts'));
-      rechtsB.disabled = i === z.elemente.length - 1;
-      rechtsB.addEventListener('click', () => { [z.elemente[i + 1], z.elemente[i]] = [z.elemente[i], z.elemente[i + 1]]; render(true); });
+      rechtsB.disabled = i === z.elemente.length - 1 || !gueltigNach(getauscht(i, i + 1));
+      rechtsB.addEventListener('click', () => { z.elemente = getauscht(i, i + 1); render(true); });
       const weg = button('pl-row__btn pl-row__btn--x', '×', T('Entfernen'));
-      weg.addEventListener('click', () => { z.elemente.splice(i, 1); render(true); });
+      weg.addEventListener('click', () => {
+        const rest = z.elemente.slice(0, i).concat(z.elemente.slice(i + 1));
+        z.elemente = bereinige(rest, m);
+        entferntHinweis = z.elemente.length < rest.length;
+        render(true);
+      });
       ctl.append(links, rechtsB, weg);
       li.appendChild(ctl);
       reihe.appendChild(li);
+    });
+    /* Status der Reihe und Kacheln */
+    const status = [];
+    if (entferntHinweis) status.push(T('Nachfolgende Elemente wurden entfernt, weil sie dort nicht mehr anschließen.'));
+    entferntHinweis = false;
+    if (a.vollstaendig) status.push(T('Zusammenstellung vollständig.'));
+    else if (z.elemente.length) status.push(a.hinweise.map(T).join(' ') + ' ' + T('Bitte mit Armlehne, Abschlussteil oder Longchair abschließen.'));
+    reiheStatus.textContent = status.join(' ');
+    reiheStatus.hidden = !status.length;
+    kachelBtns.forEach(({ k, b, add }) => {
+      const pos = einfuegePosition(z.elemente, k, m);
+      b.disabled = pos < 0;
+      b.classList.toggle('is-passt-nicht', pos < 0);
+      add.textContent = pos < 0 ? T('Passt hier nicht') : '+ ' + T(pos < z.elemente.length ? 'Einfügen' : 'Hinzufügen');
     });
 
     /* Bezug */
@@ -366,7 +404,7 @@ export function init() {
     zeile(T('Fuß:'), p.fuss);
     if (p.mass) zeile(T('Maß:'), p.mass + ' (' + T('Breite × Tiefe × Höhe') + ')');
     planText.appendChild(dl);
-    if (a.hinweise.length) planText.appendChild(el('p', 'pl-hinweis', T('Hinweis') + ': ' + a.hinweise.map(T).join(' ')));
+    if (z.elemente.length && !a.vollstaendig) planText.appendChild(el('p', 'pl-hinweis', T('Hinweis') + ': ' + T('Die Planung ist noch nicht vollständig.') + ' ' + a.hinweise.map(T).join(' ')));
 
     barMass.textContent = p.mass || T('Keine Elemente');
     barMeta.textContent = z.elemente.length
@@ -384,8 +422,9 @@ export function init() {
       T('Link') + ': ' + seite
     ].filter(Boolean).join('\n');
     anfrage.href = KONTAKT_URL + '?anliegen=planung&nachricht=' + encodeURIComponent(nachricht);
-    anfrage.setAttribute('aria-disabled', String(!z.elemente.length));
-    anfrage.classList.toggle('btn--inaktiv', !z.elemente.length);
+    anfrage.setAttribute('aria-disabled', String(!a.vollstaendig));
+    anfrage.classList.toggle('btn--inaktiv', !a.vollstaendig);
+    anfrageAktiv = a.vollstaendig;
 
     view.setAttribute('aria-label', m.name + ', ' + (p.liste.join(', ') || T('Keine Elemente')) + ', ' + p.bezug);
 
@@ -405,11 +444,10 @@ export function init() {
     render(true);
     zeigeSchritt('elemente');
   });
-  anfrage.addEventListener('click', e => { if (!z.elemente.length) e.preventDefault(); });
+  anfrage.addEventListener('click', e => { if (!anfrageAktiv) e.preventDefault(); });
 
   zeigeSchritt(schritt);
   render(false);
 }
 
-/* Kleine Draufsicht-Skizze eines Elements (SVG) fuer die Kacheln */
 init();

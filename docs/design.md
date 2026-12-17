@@ -66,3 +66,25 @@ Lichtsetzung, Kissenform, Fussform, Kamerawinkel, Mobile-Details.
   darstellbar (ein Faden ist kleiner als ein Bildpunkt).
 - Keder in der Mittelfarbe des Stoffs, Glanz (Sheen) in der Stofffarbe.
 
+
+## Werksdaten und Anreihregeln (2026-12)
+- Elemente, Bezeichnungen, Artikelnummern und Masse kommen aus der Typen- und
+  Preisliste des Werks (25002 MODENA): 1oA / 1AL / 1AR / 1ALR je SR100/120/140,
+  1-Sitzer + Abschlussteil links/rechts SR100/120, Longchair links/rechts
+  SR100/120 (128/148 x 188), Spitzecke 115 x 115. Gesamthoehe 70, Tiefe 115,
+  Sitzhoehe 41, Armlehne 28 cm. Nicht im Konfigurator: Hocker, Hockerbank,
+  Rueckenkissen, Holzrahmen (Aufpreis-Option der Liste; Vorgabe: nur der
+  kleine schwarze Fuss).
+- Anreihregeln in planer-modell.js: jede Elementseite hat einen Anschluss
+  (offen, arm, abschluss, longchair, eck). Erlaubt sind nur die Stoesse
+  offen|offen, arm|eck und eck|arm; eine Zusammenstellung ist vollstaendig,
+  wenn beide Enden fertig sind. Kacheln, die an der aktuellen Reihe nicht
+  anschliessen, sind ausgegraut; Mittelteile werden vor dem rechten Abschluss
+  eingefuegt; Tauschen nur, wenn die Folge gueltig bleibt; Links werden auf
+  den laengsten gueltigen Anfang gekuerzt; die Anfrage ist erst bei
+  vollstaendiger Reihe moeglich.
+- Grundriss ueber Eck: die Spitzecke dreht die Reihe um 90 Grad nach vorn, das
+  Abschlussteil "ueber Eck" liegt quer vor der Armlehne (Werksvorschlaege
+  3A/3B: 296 x 255 cm). Hoechstens zwei Richtungswechsel, keine
+  Ueberschneidungen (U-Formen werden geprueft). Der laengste Schenkel liegt
+  hinten; die 3D-Szene dreht die GLBs um 90 Grad je Richtungswechsel.
