@@ -14,9 +14,10 @@
    der Breiten zueinander sind gemessen, der absolute Massstab ist ueber eine
    angenommene Sitzhoehe von 40 cm abgeleitet (Mittelelement = 100 cm). Vor
    Freischaltung mit der Typenliste des Werks abgleichen. Aus den Front- und
-   Rueckansichten der Kombis: Armlehne ca. 26 cm, Rueckenplatte nur ca. 1,5 cm
-   von der Elementkante eingerueckt (Platten benachbarter Elemente stossen
-   fast aneinander), Oberkante Ruecken/Armlehne ca. 34 cm ueber dem Sitz. Fussvarianten und
+   Rueckansichten der Kombis: Armlehne und Ruecken gleich stark, laut Werk
+   etwas breiter als in den Renders geschaetzt (hier 28 cm), Rueckenplatte nur
+   ca. 0,3 cm von der Elementkante eingerueckt (Platten benachbarter Elemente
+   stossen aneinander), Oberkante Ruecken/Armlehne ca. 34 cm ueber dem Sitz. Fussvarianten und
    Sichtholzrahmen sind auf den Renders nicht zu sehen (dort nur schwarze
    Gleiter, kein Rahmen).
 
@@ -40,7 +41,7 @@
 
 (typeof window !== 'undefined' ? window : globalThis).SOFATREND_PLANER = (() => {
   const H = { hoehe: 74, sitzhoehe: 40 };
-  const T = 105, LC = 160, ARM = 26, RAND = 0.3;   /* Rueckenplatten stossen fast buendig */
+  const T = 105, LC = 160, ARM = 28, RAND = 0.3;   /* Armlehne und Ruecken gleich stark; Rueckenplatten stossen fast buendig */
   const el = (name, breite, tiefe, arm, ruecken, ende, longchair) =>
     Object.assign({ name, breite, tiefe, arm, armBreite: arm ? ARM : 0, armTiefe: arm ? T : 0,
                     ruecken, ende, longchair: !!longchair, bild: null }, H);
@@ -73,7 +74,7 @@
       ],
       aliase: { al: 'al1', ar: 'ar1', o: 'm', lr: 'lr1' },
       /* Rueckenlehne: niedrige, duenne Platte auf dem Sitzblock */
-      ruecken: { dicke: 20 },
+      ruecken: { dicke: ARM },   /* Ruecken so stark wie die Armlehne */
       /* Sichtholzrahmen: umlaufende Sockelkante (optional, auf den Renders nicht zu sehen) */
       rahmen: { hoehe: 5, farbe: '#6e5438' },
       /* Fussvarianten: PLATZHALTER, Renders zeigen nur schwarze Gleiter */
