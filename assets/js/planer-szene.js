@@ -197,48 +197,28 @@ export function erzeugeSzene(container, opts = {}) {
   let aktuelleTextur = null;
   let ladeToken = 0;
 
-  /* Musterfotos haben einen Helligkeitsverlauf (Ausleuchtung beim Fotografieren).
-     Damit die Kachelung nicht als Raster sichtbar wird, wird der Verlauf
-     (Tiefpass ueber ein stark verkleinertes Bild) herausgerechnet. */
-  function egalisieren(img) {
+  /* Mittelfarbe des Musterfotos (fuer Keder und Glanz). Nur drawImage und
+     getImageData, das kann jeder Browser, auch Safari ohne Canvas-Filter.
+     Die Musterfotos selbst sind offline begradigt und kachelbar gemacht. */
+  function mittelfarbe(img) {
     try {
-      const n = Math.min(1024, img.naturalWidth || img.width);
+      const n = 16;
       const c = document.createElement('canvas');
       c.width = c.height = n;
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.drawImage(img, 0, 0, n, n);
-      /* Tiefpass: Bild 3x3 gekachelt und stark weichgezeichnet, Mitte verwenden */
-      const big = document.createElement('canvas');
-      big.width = big.height = n * 3;
-      const bctx = big.getContext('2d', { willReadFrequently: true });
-      if (!('filter' in bctx)) return img;
-      bctx.filter = 'blur(' + Math.round(n / 5) + 'px)';
-      for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) bctx.drawImage(c, x * n, y * n, n, n);
-      const a = ctx.getImageData(0, 0, n, n);
-      const b = bctx.getImageData(n, n, n, n).data;
-      const d = a.data;
-      let m = [0, 0, 0];
-      for (let i = 0; i < d.length; i += 4) { m[0] += b[i]; m[1] += b[i + 1]; m[2] += b[i + 2]; }
-      const px = d.length / 4;
-      m = m.map(v => v / px);
-      for (let i = 0; i < d.length; i += 4) {
-        for (let k = 0; k < 3; k++) {
-          const low = Math.max(8, b[i + k]);
-          const v = Math.min(255, d[i + k] * (m[k] / low));
-          d[i + k] = v;
-        }
-      }
-      ctx.putImageData(a, 0, 0);
-      c.mittel = m;
-      return c;
-    } catch (e) { return img; }
+      const d = ctx.getImageData(0, 0, n, n).data;
+      const m = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; }
+      return m.map(v => v / (n * n));
+    } catch (e) { return null; }
   }
 
   function ladeStoff(url) {
     if (texturen.has(url)) return Promise.resolve(texturen.get(url));
     return new Promise(resolve => {
       loader.load(url, tex => {
-        tex.image = egalisieren(tex.image);
+        tex.userData.mittel = mittelfarbe(tex.image);
         tex.needsUpdate = true;
         tex.wrapS = tex.wrapT = T.RepeatWrapping;   /* Fotos sind offline nahtlos kachelbar gemacht */
         tex.colorSpace = T.SRGBColorSpace;
@@ -254,8 +234,9 @@ export function erzeugeSzene(container, opts = {}) {
       sheen: 0.35, sheenRoughness: 0.7, sheenColor: new T.Color(0xfff6ea), envMapIntensity: 0.8 });
     if (tex) {
       /* Glanz in der Stofffarbe, sonst werden dunkle Stoffe grau */
-      const mittel = tex.image && tex.image.mittel;
+      const mittel = tex.userData && tex.userData.mittel;
       if (mittel) m.sheenColor.setRGB(mittel[0] / 255, mittel[1] / 255, mittel[2] / 255, T.SRGBColorSpace).multiplyScalar(1.3);
+      else m.sheen = 0;   /* ohne bekannte Stofffarbe kein Glanz: weisser Glanz wuerde dunkle Stoffe aufhellen */
       const t = tex.clone();
       t.needsUpdate = true;
       t.repeat.set(Math.max(1, breiteCm / MUSTER_CM), Math.max(1, hoeheCm / MUSTER_CM));
@@ -294,9 +275,9 @@ export function erzeugeSzene(container, opts = {}) {
     const kederMat = stoffMaterial(tex, 100, 100);
     kederMat.map = null;
     kederMat.bumpMap = null;
-    const mittel = tex && tex.image && tex.image.mittel;
+    const mittel = tex && tex.userData && tex.userData.mittel;
     if (mittel) kederMat.color.setRGB(mittel[0] / 255, mittel[1] / 255, mittel[2] / 255, T.SRGBColorSpace).multiplyScalar(1.08);
-    else kederMat.color.set(0xc9c2b8);
+    else { kederMat.map = tex ? tex.clone() : null; if (kederMat.map) { kederMat.map.repeat.set(2, 2); kederMat.map.needsUpdate = true; } }   /* Notfall: Keder im Stoffmuster statt in einer Fremdfarbe */
     vorlage.traverse(o => {
       if (!o.isMesh) return;
       const mesh = new T.Mesh(o.geometry, null);
@@ -436,9 +417,9 @@ export function erzeugeSzene(container, opts = {}) {
     /* Kedernaht: schmale Kante im Stoffton, etwas abgedunkelt, unter dem Polster */
     const kederMat = stoffMaterial(tex, 100, 100);
     kederMat.map = null; kederMat.bumpMap = null;
-    const mittel = tex && tex.image && tex.image.mittel;
+    const mittel = tex && tex.userData && tex.userData.mittel;
     if (mittel) kederMat.color.setRGB(mittel[0] / 255, mittel[1] / 255, mittel[2] / 255, T.SRGBColorSpace).multiplyScalar(1.08);
-    else kederMat.color.set(0xc9c2b8);
+    else { kederMat.map = tex ? tex.clone() : null; if (kederMat.map) { kederMat.map.repeat.set(2, 2); kederMat.map.needsUpdate = true; } }   /* Notfall: Keder im Stoffmuster statt in einer Fremdfarbe */
     const naht = (b, t, x, zz) => mit(new T.Mesh(new T.BoxGeometry(b * S, 1.2 * S, t * S), kederMat), x, sitzOben - KEDER - 0.3, zz);
     naht(sitzB + 1.2, 1.2, armL + sitzB / 2, 0);
     naht(sitzB + 1.2, 1.2, armL + sitzB / 2, e.tiefe);
