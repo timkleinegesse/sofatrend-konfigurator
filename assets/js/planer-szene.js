@@ -5,7 +5,7 @@
    eingehaengt werden; die Schnittstelle bleibt: setze(anordnung, zustand,
    daten, stoffBildUrl).
 
-   erzeugeSzene(container, opts) -> { setze, blick, dispose, canvas }
+   erzeugeSzene(container, opts) -> { setze, blick, setzeMasse, dispose, canvas }
    Masse in cm, Szene in Metern (S = 0.01).
    ========================================================================== */
 
@@ -92,6 +92,92 @@ export function erzeugeSzene(container, opts = {}) {
 
   const sofa = new T.Group();
   scene.add(sofa);
+
+  /* Masslinien (Abmessungen) als duenne Quader + HTML-Beschriftungen,
+     die je Bild auf die Flaeche projiziert werden */
+  const masse = new T.Group();
+  masse.visible = false;
+  scene.add(masse);
+  const labelEbene = document.createElement('div');
+  labelEbene.className = 'pl-labels';
+  labelEbene.setAttribute('aria-hidden', 'true');
+  container.appendChild(labelEbene);
+  let labels = [];   /* { el, pos: Vector3 } */
+  const massMat = new T.MeshBasicMaterial({ color: 0x1d1913 });
+
+  function massLinie(a, b) {
+    const d = new T.Vector3().subVectors(b, a);
+    const l = d.length();
+    const g = new T.BoxGeometry(l, 0.006, 0.006);
+    const m = new T.Mesh(g, massMat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.rotation.y = -Math.atan2(d.z, d.x);
+    masse.add(m);
+    /* Endmarken */
+    [a, b].forEach(p => {
+      const e = new T.Mesh(new T.BoxGeometry(0.006, 0.006, 0.09), massMat);
+      e.position.copy(p);
+      e.rotation.y = -Math.atan2(d.z, d.x);
+      masse.add(e);
+    });
+  }
+  function massLabel(text, pos, klein) {
+    const el = document.createElement('span');
+    el.className = 'pl-label' + (klein ? ' pl-label--klein' : '');
+    el.textContent = text;
+    labelEbene.appendChild(el);
+    labels.push({ el, pos });
+  }
+  function masseLeeren() {
+    while (masse.children.length) {
+      const c = masse.children[0];
+      if (c.geometry) c.geometry.dispose();
+      masse.remove(c);
+    }
+    labels.forEach(l => l.el.remove());
+    labels = [];
+  }
+  function labelsSetzen() {
+    if (!masse.visible || !labels.length) { labelEbene.hidden = true; return; }
+    labelEbene.hidden = false;
+    const w = container.clientWidth, h = container.clientHeight;
+    const v = new T.Vector3();
+    labels.forEach(l => {
+      v.copy(l.pos).project(camera);
+      const sichtbar = v.z < 1;
+      l.el.style.display = sichtbar ? '' : 'none';
+      l.el.style.left = ((v.x + 1) / 2 * w) + 'px';
+      l.el.style.top = ((1 - v.y) / 2 * h) + 'px';
+    });
+  }
+  function masseBauen(anordnung) {
+    masseLeeren();
+    const b = anordnung.gesamtBreite, t = anordnung.gesamtTiefe;
+    if (!b) return;
+    const y = 0.012, nah = 0.09, fern = 0.3;
+    const x0 = -b / 2 * S, x1 = b / 2 * S, z0 = -t / 2 * S, z1 = t / 2 * S;
+    const mehrere = anordnung.teile.length > 1;
+    /* Elementbreiten dicht am Moebel */
+    if (mehrere) {
+      anordnung.teile.forEach(teil => {
+        const xa = (teil.x - b / 2) * S, xb = (teil.x + teil.breite - b / 2) * S;
+        massLinie(new T.Vector3(xa, y, z1 + nah), new T.Vector3(xb, y, z1 + nah));
+        massLabel(teil.breite, new T.Vector3((xa + xb) / 2, y, z1 + nah), true);
+      });
+    }
+    /* Gesamtbreite weiter vorne */
+    const zb = z1 + (mehrere ? fern : nah);
+    massLinie(new T.Vector3(x0, y, zb), new T.Vector3(x1, y, zb));
+    massLabel(b + ' cm', new T.Vector3(0, y, zb));
+    /* Gesamttiefe rechts */
+    massLinie(new T.Vector3(x1 + nah * 1.6, y, z0), new T.Vector3(x1 + nah * 1.6, y, z1));
+    massLabel(t + ' cm', new T.Vector3(x1 + nah * 1.6, y, 0));
+  }
+  function setzeMasse(an) {
+    masse.visible = !!an;
+    labelsSetzen();
+    anfordern();
+  }
 
   /* Texturen */
   const loader = new T.TextureLoader();
@@ -250,6 +336,7 @@ export function erzeugeSzene(container, opts = {}) {
       g.position.set((teil.x - b / 2) * S, 0, (-t / 2) * S);
       sofa.add(g);
     });
+    masseBauen(anordnung);
     const tb = Math.max(1.6, (b + 90) * S);
     const tt = Math.max(1.4, (t + 110) * S);
     teppich.scale.set(tb, tt, 1);
@@ -301,6 +388,7 @@ export function erzeugeSzene(container, opts = {}) {
       camera.position.lerpVectors(start, p, e);
       controls.update();
       renderer.render(scene, camera);
+      labelsSetzen();
       if (k < 1) requestAnimationFrame(schritt);
     }
     requestAnimationFrame(schritt);
@@ -316,6 +404,7 @@ export function erzeugeSzene(container, opts = {}) {
   function schleife() {
     const bewegt = controls.update();
     renderer.render(scene, camera);
+    labelsSetzen();
     if (bewegt) requestAnimationFrame(schleife); else laeuft = false;
   }
   controls.addEventListener('change', anfordern);
@@ -339,9 +428,11 @@ export function erzeugeSzene(container, opts = {}) {
     controls.dispose();
     leeren(sofa);
     texturen.forEach(t => t.dispose());
+    masseLeeren();
+    labelEbene.remove();
     renderer.dispose();
     renderer.domElement.remove();
   }
 
-  return { setze, blick, dispose, canvas: renderer.domElement };
+  return { setze, blick, setzeMasse, dispose, canvas: renderer.domElement };
 }

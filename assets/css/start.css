@@ -1,0 +1,31 @@
+/* Startseite des Konfigurators */
+.hero { position: relative; min-height: clamp(26rem, 62vh, 40rem); display: grid; align-items: end; color: #fff; overflow: hidden; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(29,25,19,.72), rgba(29,25,19,.05) 60%); }
+.hero__text { position: relative; z-index: 1; padding-block: clamp(2rem, 5vw, 4rem); max-width: 40rem; }
+.hero__text h1 { color: #fff; font-weight: 300; font-size: clamp(2.2rem, 5vw, 4rem); margin-bottom: .4em; }
+.hero__text p { font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.6; margin: 0 0 1.5rem; color: #f1ebe1; }
+.hero .btn { background: #fff; color: var(--ink); border-color: #fff; }
+.hero .btn:hover { background: var(--sand); border-color: var(--sand); }
+
+.fortsetzen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; background: var(--sand); padding: 1rem 1.25rem; margin-top: 1.5rem; }
+.fortsetzen[hidden] { display: none; }
+.fortsetzen strong { color: var(--ink); display: block; font-size: .95rem; }
+.fortsetzen span { font-size: .875rem; color: var(--ink-2); }
+
+.section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 1.5rem; }
+.section-head h2 { margin: 0; font-weight: 400; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.vorlagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem; }
+.vorlage { display: block; text-decoration: none; color: var(--ink-2); background: var(--card); border: 1px solid var(--line); transition: border-color .2s var(--ease); }
+.vorlage:hover { border-color: var(--ink); }
+.vorlage img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #ddd4c7; }
+.vorlage__text { display: grid; gap: .15rem; padding: .85rem 1rem 1rem; font-size: .875rem; }
+.vorlage__text strong { font-family: var(--serif); font-size: 1.2rem; color: var(--ink); font-weight: 500; }
+.vorlage__bezug { color: var(--muted); font-size: .8rem; }
+
+.schritte { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem 2.5rem; counter-reset: s; }
+.schritte > div { position: relative; padding-top: .5rem; border-top: 1px solid var(--line); }
+.schritte h3 { font-family: var(--font); font-size: 1rem; font-weight: 600; margin: .75rem 0 .35rem; }
+.schritte h3::before { counter-increment: s; content: counter(s) " "; color: var(--accent); margin-right: .35rem; }
+.schritte p { margin: 0; font-size: .9375rem; line-height: 1.6; }
+.section--sand { background: var(--sand); }

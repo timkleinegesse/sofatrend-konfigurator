@@ -3,20 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>sofatrend 3D-Konfigurator – Modena</title>
+<title>sofatrend 3D-Konfigurator – Modena zusammenstellen</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Modena im 3D-Konfigurator zusammenstellen: Elemente anreihen, Bezug aus der Stoffkollektion wählen, Sichtholzrahmen und Fuß festlegen und die Planung als Anfrage senden. Ohne Preise.">
 <meta name="theme-color" content="#faf7f1">
 <link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/base.css">
-<link rel="stylesheet" href="assets/css/stoffraum.css">
-<link rel="stylesheet" href="assets/css/planer.css">
-<link rel="modulepreload" href="assets/js/vendor/three.min.js">
+<link rel="stylesheet" href="assets/css/start.css">
 </head>
 <body>
-
 <a class="skip-link" href="#main">Zum Inhalt springen</a>
-
 <header class="site-header">
   <div class="wrap site-header__bar">
     <a class="brand" href="https://timkleinegesse.github.io/mywebsite/" aria-label="sofatrend Website">
@@ -25,38 +21,48 @@
     <nav class="nav" aria-label="Navigation">
       <a class="nav__link" href="https://timkleinegesse.github.io/mywebsite/modell-modena.html">Modena</a>
       <a class="nav__lang" data-lang-switch href="en/" hreflang="en" lang="en" aria-label="English version">EN</a>
+      <a class="btn" href="konfigurator.html">Jetzt konfigurieren</a>
     </nav>
   </div>
 </header>
-
 <main id="main">
-  <section class="section section--tight">
-    <div class="wrap">
-      <div class="page-head">
-        <div>
-          <span class="eyebrow">Modelle · Modena</span>
-          <h1 class="page-title">3D-Konfigurator</h1>
-        </div>
-        <p class="lede">
-          Modena aus seinen Elementen zusammenstellen, in 3D drehen und mit
-          jedem Stoff der Kollektion ansehen. Die fertige Planung lässt sich als
-          Link teilen und als Anfrage senden – ohne Preise, wie gewohnt über
-          Ihren Ansprechpartner.
-        </p>
-      </div>
+  <section class="hero">
+    <img src="assets/img/hero-modena.webp" srcset="assets/img/hero-modena-900.webp 900w, assets/img/hero-modena.webp 1600w" sizes="100vw" alt="Modena in einer Wohnszene" width="1600" height="1015" fetchpriority="high">
+    <div class="wrap hero__text">
+      <span class="eyebrow" style="color:#e7dfd1">sofatrend · Für den Fachhandel</span>
+      <h1>Gestalten Sie Ihre Modena.</h1>
+      <p>Elemente anreihen, Stoff wählen, Abmessungen in 3D prüfen und die Planung als Anfrage senden. Ohne Preise, wie gewohnt über Ihren Ansprechpartner.</p>
+      <a class="btn" href="konfigurator.html">Jetzt konfigurieren</a>
     </div>
   </section>
 
-  <section class="section section--flush-top">
+  <section class="section section--tight">
     <div class="wrap">
-      <div id="planer"></div>
-      <noscript>
-        <p class="callout">Für den Konfigurator wird JavaScript benötigt.</p>
-      </noscript>
+      <div id="fortsetzen" class="fortsetzen" hidden>
+        <div><strong>Letzte Konfiguration fortsetzen?</strong><span data-fortsetzen-text></span></div>
+        <a class="btn" href="konfigurator.html">Fortsetzen</a>
+      </div>
+      <div class="section-head" style="margin-top:2.5rem">
+        <div><span class="eyebrow">Modena</span><h2>Beliebte Zusammenstellungen</h2></div>
+        <a class="btn" href="konfigurator.html">Eigene Konfiguration starten</a>
+      </div>
+      <div id="vorlagen" class="vorlagen"></div>
+      <noscript><p class="callout">Für Vorlagen und Konfigurator wird JavaScript benötigt.</p></noscript>
+    </div>
+  </section>
+
+  <section class="section section--sand">
+    <div class="wrap">
+      <div class="section-head"><div><span class="eyebrow">So funktioniert es</span><h2>In drei Schritten zur Planung.</h2></div></div>
+      <div class="schritte">
+        <div><h3>Elemente anreihen</h3><p>1-Sitzer mit oder ohne Armlehne und Longchair frei kombinieren. Gesamtmaß und Elementbreiten erscheinen direkt im 3D-Modell.</p></div>
+        <div><h3>Bezug und Ausführung</h3><p>Alle neun Stoffqualitäten mit jeder Farbe der Kollektion, dazu Sichtholzrahmen und Fußvariante.</p></div>
+        <div><h3>Teilen oder anfragen</h3><p>Die Planung liegt vollständig im Link. Per „Planung anfragen" geht sie mit allen Angaben an Ihren Ansprechpartner bei sofatrend.</p></div>
+      </div>
+      <p class="callout" style="margin-top:2.5rem">Die Darstellung dient der Orientierung. Polsterstoffe changieren und weichen chargenbedingt ab – verbindlich bleibt das Originalmuster, das Händler über ihren Ansprechpartner erhalten. <a href="https://timkleinegesse.github.io/mywebsite/stoffe.html">Zur Stoffkollektion</a></p>
     </div>
   </section>
 </main>
-
 <footer class="site-footer">
   <div class="wrap footer-bottom">
     <span>© <span id="year">2026</span> sofatrend · SOFA TREND s.r.o., Topoľčany</span>
@@ -66,10 +72,10 @@
     </ul>
   </div>
 </footer>
-
 <script src="assets/data/stoffe.js"></script>
 <script src="assets/data/planer.js"></script>
-<script type="module" src="assets/js/planer.js"></script>
+<script src="assets/data/vorlagen.js"></script>
+<script type="module" src="assets/js/start.js"></script>
 <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
 </html>

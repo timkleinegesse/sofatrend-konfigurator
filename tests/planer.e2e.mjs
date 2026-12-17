@@ -1,8 +1,8 @@
-/* Rauchtest fuer den 3D-Planer: node tests/planer.e2e.mjs [screenshot-ordner]
+/* Rauchtest fuer den 3D-Konfigurator: node tests/planer.e2e.mjs [screenshot-ordner]
    Playwright muss aufloesbar sein (npm i -D playwright) oder per
    PLAYWRIGHT_PFAD=/pfad/zu/node_modules/playwright angegeben werden.
-   Startet einen lokalen Server auf dem Repository, prueft Laden, Bedienung,
-   Hash und Kontakt-Vorbelegung; Screenshots optional. */
+   Startet einen lokalen Server auf dem Repository, prueft Startseite,
+   Arbeitsbereich, Hash und Anfrage-Link; Screenshots optional. */
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PFAD || 'playwright');
@@ -19,64 +19,87 @@ function check(bed, text) { if (!bed) fehler.push(text); console.log((bed ? 'ok 
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1 });
   const konsole = [];
   page.on('console', m => { if (m.type() === 'error') konsole.push(m.text()); });
   page.on('pageerror', e => konsole.push(String(e)));
 
+  /* Startseite */
   await page.goto(BASE + 'index.html', { waitUntil: 'networkidle' });
+  check(await page.locator('.vorlage').count() === 4, 'Startseite zeigt 4 Vorlagen');
+  check(await page.locator('#fortsetzen').isHidden(), 'Fortsetzen-Hinweis anfangs verborgen');
+  check((await page.locator('.vorlage').first().getAttribute('href')).startsWith('konfigurator.html#modena/'), 'Vorlage verlinkt in den Konfigurator');
+  if (shots) await page.screenshot({ path: shots + '/start-desktop.png', fullPage: true });
+
+  /* Arbeitsbereich */
+  await page.goto(BASE + 'konfigurator.html', { waitUntil: 'networkidle' });
   await page.waitForTimeout(800);
   check(await page.locator('#planer canvas').count() === 1, 'Canvas vorhanden');
+  check(await page.locator('.kf-step.is-active').innerText() !== '', 'Schritt-Reiter aktiv');
   check(await page.locator('.pl-row__item').count() === 3, 'Standardplanung hat 3 Elemente');
-  check((await page.locator('.sr-swatch').count()) === 22, 'REBEL zeigt 22 Farben');
-  check(/Modena · 309 × 170 cm/.test(await page.locator('.pl-plan .sr-info__name').innerText()), 'Gesamtmass 309 x 170');
+  check((await page.locator('.kf-bar__mass').innerText()) === '309 × 170 cm', 'Leiste zeigt Gesamtmass 309 x 170');
 
-  await page.locator('.pl-tile').nth(1).click();  // 1-Sitzer ohne Armlehne
+  await page.locator('.kf-tile').nth(1).click();  // 1-Sitzer ohne Armlehne
   check(await page.locator('.pl-row__item').count() === 4, 'Element hinzugefuegt');
-  check(await page.evaluate(() => location.hash) === '#modena/al,o,lr,o/rebel/onyx-169/rahmen/gleiter', 'Hash nach Hinzufuegen: ' + await page.evaluate(() => location.hash));
-  check((await page.locator('.pl-hinweis').innerText()).includes('Longchair'), 'Hinweis Longchair nicht am Ende');
-
+  check(await page.evaluate(() => location.hash) === '#modena/al,o,lr,o/rebel/onyx-169/rahmen/gleiter', 'Hash nach Hinzufuegen');
+  check((await page.locator('.pl-hinweis').textContent()).includes('Longchair'), 'Hinweis Longchair nicht am Ende');
   await page.locator('.pl-row__item').nth(3).locator('.pl-row__btn--x').click();
-  await page.locator('.sr-qual', { hasText: 'GLORY' }).click();
+
+  await page.locator('.kf-switch').click();
+  await page.waitForTimeout(400);
+  check(await page.locator('.pl-label').count() >= 2, 'Abmessungen eingeblendet (' + await page.locator('.pl-label').count() + ' Labels)');
+  if (shots) await page.screenshot({ path: shots + '/konfigurator-elemente.png' });
+
+  await page.locator('.kf-weiter').first().click();
+  check(await page.locator('.kf-step.is-active').getAttribute('data-step') === 'bezug', 'Weiter fuehrt zu Schritt 2');
+  await page.locator('.kf-card', { hasText: 'GLORY' }).click();
   await page.locator('.sr-swatch[aria-label="Thyme 206"]').click();
-  await page.locator('.sr-chip', { hasText: 'Ohne Rahmen' }).click();
+  await page.locator('.kf-weiter').nth(1).click();
+  await page.locator('.kf-card', { hasText: 'Ohne Rahmen' }).click();
   await page.waitForTimeout(600);
   check(await page.evaluate(() => location.hash) === '#modena/al,o,lr/glory/thyme-206/ohne/gleiter', 'Hash nach Stoff/Rahmen');
-  const href = await page.locator('.pl-actions a.btn').getAttribute('href');
-  check(href.includes('&nachricht='), 'Anfrage-Link vorbereitet');
+  if (shots) await page.screenshot({ path: shots + '/konfigurator-ausfuehrung.png' });
+
+  await page.locator('.kf-weiter').nth(2).click();
+  check((await page.locator('.kf-plan .sr-info__name').innerText()).includes('309 × 170 cm'), 'Uebersicht zeigt Gesamtmass');
+  const href = await page.locator('.kf-bar__cta').getAttribute('href');
+  check(href.startsWith('https://timkleinegesse.github.io/mywebsite/kontakt.html?anliegen=planung&nachricht='), 'Anfrage geht an das Kontaktformular der Website');
   const nachricht = decodeURIComponent(href.split('nachricht=')[1]);
   check(nachricht.includes('GLORY · Thyme 206') && nachricht.includes('309 × 170 cm'), 'Nachricht enthaelt Bezug und Mass');
+  check(await page.evaluate(k => localStorage.getItem(k), 'sofatrend-konfigurator-letzte') === 'modena/al,o,lr/glory/thyme-206/ohne/gleiter', 'Letzte Konfiguration gespeichert');
 
-  if (shots) await page.screenshot({ path: shots + '/planer-desktop.png', fullPage: false });
+  /* Startseite bietet Fortsetzen an */
+  await page.goto(BASE + 'index.html', { waitUntil: 'networkidle' });
+  check(await page.locator('#fortsetzen').isVisible(), 'Fortsetzen-Hinweis nach Konfiguration sichtbar');
+  check((await page.locator('#fortsetzen a').getAttribute('href')).endsWith('#modena/al,o,lr/glory/thyme-206/ohne/gleiter'), 'Fortsetzen-Link traegt letzten Zustand');
 
   /* Leere Planung */
-  await page.goto(BASE + 'index.html#modena//rebel/onyx-169/rahmen/gleiter', { waitUntil: 'networkidle' });
+  await page.goto(BASE + 'konfigurator.html#modena//rebel/onyx-169/rahmen/gleiter', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   check(await page.locator('.pl-row__leer').count() === 1, 'Leere Reihe zeigt Hinweis');
-  check(await page.locator('.pl-actions a.btn').getAttribute('aria-disabled') === 'true', 'Anfrage inaktiv bei leerer Planung');
+  check(await page.locator('.kf-bar__cta').getAttribute('aria-disabled') === 'true', 'Anfrage inaktiv bei leerer Planung');
 
   /* Blickwinkel */
-  await page.locator('.pl-blick__btn[data-blick="oben"]').click();
+  await page.locator('.kf-seg__btn[data-blick="oben"]').click();
   await page.waitForTimeout(700);
-  check(await page.locator('.pl-blick__btn[data-blick="oben"]').getAttribute('aria-pressed') === 'true', 'Blick Draufsicht aktiv');
-
-  check(href.startsWith('https://timkleinegesse.github.io/mywebsite/kontakt.html?anliegen=planung'), 'Anfrage geht an das Kontaktformular der Website');
+  check(await page.locator('.kf-seg__btn[data-blick="oben"]').getAttribute('aria-pressed') === 'true', 'Blick Draufsicht aktiv');
 
   /* Englisch */
-  await page.goto(BASE + 'en/index.html#modena/al,o,ar/rhythm/blush-92/rahmen/metall', { waitUntil: 'networkidle' });
+  await page.goto(BASE + 'en/konfigurator.html#modena/al,o,ar/rhythm/blush-92/rahmen/metall', { waitUntil: 'networkidle' });
   await page.waitForTimeout(800);
   check((await page.locator('.pl-row__name').first().innerText()) === 'Single seat, armrest left', 'EN: Elementname uebersetzt');
   check(await page.locator('#planer canvas').count() === 1, 'EN: Canvas vorhanden');
-  if (shots) await page.screenshot({ path: shots + '/planer-en.png' });
+  await page.goto(BASE + 'en/index.html', { waitUntil: 'networkidle' });
+  check(await page.locator('.vorlage').count() === 4, 'EN: Startseite zeigt 4 Vorlagen');
 
   /* Mobil */
   const mobil = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
-  await mobil.goto(BASE + 'index.html', { waitUntil: 'networkidle' });
+  await mobil.goto(BASE + 'konfigurator.html', { waitUntil: 'networkidle' });
   await mobil.waitForTimeout(800);
   check(await mobil.locator('#planer canvas').count() === 1, 'Mobil: Canvas vorhanden');
-  if (shots) await mobil.screenshot({ path: shots + '/planer-mobil.png', fullPage: true });
+  if (shots) { await mobil.screenshot({ path: shots + '/konfigurator-mobil.png', fullPage: true }); await mobil.goto(BASE + 'index.html', { waitUntil: 'networkidle' }); await mobil.screenshot({ path: shots + '/start-mobil.png', fullPage: true }); }
 
-  check(konsole.length === 0, 'Keine Konsolenfehler' + (konsole.length ? ': ' + konsole.join(' | ') : ''));
+  check(konsole.length === 0, 'Keine Konsolenfehler' + (konsole.length ? ': ' + konsole.slice(0, 3).join(' | ') : ''));
 } finally {
   await browser.close();
   server.kill();

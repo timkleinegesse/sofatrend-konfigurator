@@ -20,22 +20,33 @@ Kein Build. Ordner mit einem beliebigen Webserver ausliefern, z. B.
 
 ## Aufbau
 
+Orientierung an gängigen Sofa-Konfiguratoren (Casarista): Startseite mit
+Vorlagen und „Letzte Konfiguration fortsetzen", bildschirmfüllender
+Arbeitsbereich mit 3D-Ansicht links, Schritt-Reitern rechts (Elemente ›
+Bezug › Ausführung › Übersicht), Schalter „Abmessungen" für Maßlinien im
+3D und fester Leiste unten mit „Konfiguration teilen" und „Planung anfragen".
+
 | Datei | Zweck |
 |---|---|
-| `index.html`, `en/index.html` | Seite DE/EN, Kopf und Fuß |
+| `index.html`, `en/index.html` | Startseite: Hero, Vorlagen, Fortsetzen, „So funktioniert es" |
+| `konfigurator.html`, `en/konfigurator.html` | Arbeitsbereich |
 | `assets/data/planer.js` | Elemente je Modell mit Maßen. **Maße und Fußvarianten sind Platzhalter**, vom Werk zu bestätigen |
+| `assets/data/vorlagen.js` | Vorlagen der Startseite (Zustand + Vorschaubild) |
 | `assets/data/stoffe.js` | Stoffkollektion (Kopie aus der Website, Stand 2026-12) |
 | `assets/img/stoffe/` | 148 Musterfotos 360 px, als Textur genutzt |
+| `assets/img/vorlagen/` | Vorschaubilder, erzeugt mit `npm run vorlagen` aus dem eigenen Konfigurator |
 | `assets/js/planer-modell.js` | reine Logik: Link-Zustand, Anordnung, Hinweise (ohne DOM) |
-| `assets/js/planer-szene.js` | 3D-Szene mit three.js, Elemente parametrisch aus gerundeten Quadern |
-| `assets/js/planer.js` | Oberfläche, Texte DE/EN |
+| `assets/js/planer-szene.js` | 3D-Szene mit three.js, Elemente parametrisch, Maßlinien |
+| `assets/js/planer.js` | Arbeitsbereich: Schritte, Leiste, Texte DE/EN |
+| `assets/js/start.js` | Startseite: Vorlagen, letzte Konfiguration (localStorage) |
 | `assets/js/vendor/three.min.js` | three.js 0.187 (MIT), gebündelt: Kern, OrbitControls, RoundedBoxGeometry |
-| `assets/css/` | base.css (Grundlage), stoffraum.css (Bedienelemente), planer.css |
-| `tests/` | `npm test` (Logik, node --test) und `npm run e2e` (Playwright-Rauchtest) |
+| `assets/css/` | base.css, start.css, konfigurator.css, stoffraum.css, planer.css |
+| `tests/` | `npm test` (Logik), `npm run e2e` (Playwright-Rauchtest), `npm run vorlagen` |
 | `docs/` | Design und Umsetzungsplan |
 
-Zustand steht komplett im Link: `#modena/al,o,lr/rebel/onyx-169/rahmen/gleiter`
-(Modell / Elemente / Qualität / Farbe / Rahmen / Fuß).
+Zustand steht komplett im Link: `konfigurator.html#modena/al,o,lr/rebel/onyx-169/rahmen/gleiter`
+(Modell / Elemente / Qualität / Farbe / Rahmen / Fuß). Die letzte Konfiguration
+bleibt im Browser (localStorage) und wird auf der Startseite angeboten.
 
 ## Weitere Modelle
 
