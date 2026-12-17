@@ -13,7 +13,10 @@
    ACHTUNG: Alle Masse (cm) sind SCHAETZUNGEN aus den Renders. Verhaeltnisse
    der Breiten zueinander sind gemessen, der absolute Massstab ist ueber eine
    angenommene Sitzhoehe von 40 cm abgeleitet (Mittelelement = 100 cm). Vor
-   Freischaltung mit der Typenliste des Werks abgleichen. Fussvarianten und
+   Freischaltung mit der Typenliste des Werks abgleichen. Aus den Front- und
+   Rueckansichten der Kombis: Armlehne ca. 26 cm, Rueckenplatte nur ca. 1,5 cm
+   von der Elementkante eingerueckt (Platten benachbarter Elemente stossen
+   fast aneinander), Oberkante Ruecken/Armlehne ca. 34 cm ueber dem Sitz. Fussvarianten und
    Sichtholzrahmen sind auf den Renders nicht zu sehen (dort nur schwarze
    Gleiter, kein Rahmen).
 
@@ -36,8 +39,8 @@
    ========================================================================== */
 
 (typeof window !== 'undefined' ? window : globalThis).SOFATREND_PLANER = (() => {
-  const H = { hoehe: 68, sitzhoehe: 40 };
-  const T = 105, LC = 160, ARM = 22, RAND = 5;
+  const H = { hoehe: 74, sitzhoehe: 40 };
+  const T = 105, LC = 160, ARM = 26, RAND = 1.5;
   const el = (name, breite, tiefe, arm, ruecken, ende, longchair) =>
     Object.assign({ name, breite, tiefe, arm, armBreite: arm ? ARM : 0, armTiefe: arm ? T : 0,
                     ruecken, ende, longchair: !!longchair, bild: null }, H);
@@ -53,11 +56,11 @@
         m:   el('Mittelelement', 100, T, null, [RAND, 100 - 2 * RAND], null),
         al1: armL('Armlehne links S', 125, T), al2: armL('Armlehne links M', 145, T), al3: armL('Armlehne links L', 165, T),
         ar1: armR('Armlehne rechts S', 125, T), ar2: armR('Armlehne rechts M', 145, T), ar3: armR('Armlehne rechts L', 165, T),
-        /* offener Abschluss: Ruecken sitzt am geschlossenen Ende, Sitz laeuft 45 cm ueber */
-        ol1: el('Offener Abschluss links S',  140, T, null, [45, 140 - 45 - RAND], 'links', false),
-        ol2: el('Offener Abschluss links L',  160, T, null, [47, 160 - 47 - RAND], 'links', false),
-        or1: el('Offener Abschluss rechts S', 140, T, null, [RAND, 140 - 45 - RAND], 'rechts', false),
-        or2: el('Offener Abschluss rechts L', 160, T, null, [RAND, 160 - 47 - RAND], 'rechts', false),
+        /* offener Abschluss: Ruecken sitzt am geschlossenen Ende, Sitz laeuft ca. 42 cm ueber */
+        ol1: el('Offener Abschluss links S',  140, T, null, [140 - RAND - 97, 97], 'links', false),
+        ol2: el('Offener Abschluss links L',  160, T, null, [160 - RAND - 116, 116], 'links', false),
+        or1: el('Offener Abschluss rechts S', 140, T, null, [RAND, 97], 'rechts', false),
+        or2: el('Offener Abschluss rechts L', 160, T, null, [RAND, 116], 'rechts', false),
         ll1: armL('Longchair links S', 125, LC, true), ll2: armL('Longchair links L', 145, LC, true),
         lr1: armR('Longchair rechts S', 125, LC, true), lr2: armR('Longchair rechts L', 145, LC, true)
       },

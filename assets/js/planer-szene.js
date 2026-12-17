@@ -12,7 +12,7 @@
 import * as T from './vendor/three.min.js';
 
 const S = 0.01;
-const KEDER = 3;           /* Abstand der Kedernaht zur Sitzoberkante */
+const KEDER = 5;           /* Abstand der Kedernaht zur Sitzoberkante (Sitzpolster darueber) */
 const FUSS_RAND = 10;      /* Fuesse von der Aussenkante nach innen */
 const MUSTER_CM = 18;      /* Breite in cm, die ein Musterfoto auf dem Stoff abdeckt */
 
@@ -282,20 +282,21 @@ export function erzeugeSzene(container, opts = {}) {
       mit(quader(e.breite, rh, e.tiefe, 0.6, holz), e.breite / 2, fh + rh / 2, e.tiefe / 2);
     }
 
-    /* Sitzblock: Unterteil bis zur Kedernaht, darauf flache Sitzplatte mit leichtem Ueberstand */
+    /* Sitzblock: Unterteil bis zur Kedernaht, darauf das Sitzpolster mit leichtem Ueberstand */
     const blockH = sitzOben - KEDER - unten;
     mit(quader(sitzB - 0.6, blockH, e.tiefe - 0.6, 2, stoffMaterial(tex, sitzB, blockH)),
         armL + sitzB / 2, unten + blockH / 2, e.tiefe / 2);
-    const platteH = KEDER + 1.5;
-    mit(quader(sitzB, platteH, e.tiefe, 2.2, stoffMaterial(tex, sitzB, e.tiefe)),
-        armL + sitzB / 2, sitzOben - platteH / 2 + 1.5, e.tiefe / 2);
-    /* Kedernaht: dunkle Linie rund um die Sitzplatte */
-    const kederMat = new T.MeshStandardMaterial({ color: 0x9a948c, roughness: 0.9 });
-    const naht = (b, t, x, zz) => mit(new T.Mesh(new T.BoxGeometry(b * S, 0.7 * S, t * S), kederMat), x, sitzOben - KEDER, zz);
-    naht(sitzB + 0.4, 0.7, armL + sitzB / 2, 0.3);
-    naht(sitzB + 0.4, 0.7, armL + sitzB / 2, e.tiefe - 0.3);
-    naht(0.7, e.tiefe + 0.4, armL + 0.3, e.tiefe / 2);
-    naht(0.7, e.tiefe + 0.4, armL + sitzB - 0.3, e.tiefe / 2);
+    const polsterH = KEDER + 1;
+    mit(quader(sitzB + 1, polsterH, e.tiefe + 1, 4, stoffMaterial(tex, sitzB, e.tiefe)),
+        armL + sitzB / 2, sitzOben - polsterH / 2 + 1, e.tiefe / 2);
+    /* Kedernaht: schmale Kante im Stoffton, etwas abgedunkelt, unter dem Polster */
+    const kederMat = stoffMaterial(tex, sitzB, 4);
+    kederMat.color.set(0xb8b4ae);
+    const naht = (b, t, x, zz) => mit(new T.Mesh(new T.BoxGeometry(b * S, 1.2 * S, t * S), kederMat), x, sitzOben - KEDER - 0.3, zz);
+    naht(sitzB + 1.2, 1.2, armL + sitzB / 2, 0);
+    naht(sitzB + 1.2, 1.2, armL + sitzB / 2, e.tiefe);
+    naht(1.2, e.tiefe + 1.2, armL - 0.1, e.tiefe / 2);
+    naht(1.2, e.tiefe + 1.2, armL + sitzB + 0.1, e.tiefe / 2);
 
     /* Rueckenplatte: niedrig, duenn, hinten buendig, seitlich eingerueckt */
     const [rx, rb] = e.ruecken;
