@@ -17,7 +17,26 @@ const FUSS_RAND = 10;      /* Fuesse von der Aussenkante nach innen */
 const MUSTER_CM = 18;      /* Breite in cm, die ein Musterfoto auf dem Stoff abdeckt */
 
 /* Studio: warmes Off-White wie die Website, Boden geht im Nebel in den Hintergrund ueber */
-const RAUM = { hintergrund: 0xf0efed, boden: 0xeeedeb };   /* neutrales Hellgrau: Stofffarben ohne Farbstich */
+/* Studio-Buehne: neutraler Grauverlauf, oben hell, unten mittelgrau. Neutral (R=G=B),
+   damit die Stofffarbe keinen Farbstich bekommt; unten dunkler, damit auch helle
+   Stoffe eine Kante haben und der Schatten den Koerper auf den Boden stellt. */
+const RAUM = { oben: '#ececec', unten: '#c6c6c6', schatten: 0.3 };
+
+function verlaufTextur() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, RAUM.oben);
+  g.addColorStop(1, RAUM.unten);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 256);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.minFilter = T.LinearFilter;
+  tex.magFilter = T.LinearFilter;
+  return tex;
+}
 
 export function webglVerfuegbar() {
   try {
@@ -42,13 +61,12 @@ export function erzeugeSzene(container, opts = {}) {
   container.appendChild(renderer.domElement);
 
   const scene = new T.Scene();
-  scene.background = new T.Color(RAUM.hintergrund);
+  scene.background = verlaufTextur();
   /* Studio-Umgebung fuer weiche Reflexe und Fuellicht */
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.6;
   pmrem.dispose();
-  scene.fog = new T.Fog(RAUM.hintergrund, 5, 14);
 
   const camera = new T.PerspectiveCamera(30, 4 / 3, 0.1, 40);
   const controls = new T.OrbitControls(camera, renderer.domElement);
@@ -60,9 +78,9 @@ export function erzeugeSzene(container, opts = {}) {
   controls.maxPolarAngle = Math.PI / 2 - 0.03;
   controls.target.set(0, 0.35, 0);
 
-  /* Studio-Boden: nur Schattenfaenger, kein Teppich, keine Wand */
+  /* Boden: reiner Schattenfaenger, der Verlauf scheint durch (kein Horizont) */
   const boden = new T.Mesh(new T.PlaneGeometry(40, 40),
-    new T.MeshStandardMaterial({ color: RAUM.boden, roughness: 1 }));
+    new T.ShadowMaterial({ opacity: RAUM.schatten }));
   boden.rotation.x = -Math.PI / 2;
   boden.receiveShadow = true;
   scene.add(boden);
