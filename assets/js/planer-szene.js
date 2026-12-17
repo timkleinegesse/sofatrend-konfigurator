@@ -270,13 +270,16 @@ export function erzeugeSzene(container, opts = {}) {
 
   /* Polsterkoerper aus Blender (assets/modelle/<modell>/<kuerzel>.glb), je Typ einmal geladen */
   const gltfLoader = new T.GLTFLoader();
-  const modelle = new Map();
+  const modelle = new Map();        /* key -> Promise */
+  const modelleFertig = new Map();  /* key -> geladene Szene oder null, sobald bekannt */
   function ladeModell(modellSlug, kuerzel) {
     const key = modellSlug + '/' + kuerzel;
     if (!modelle.has(key)) {
       modelle.set(key, new Promise(resolve => {
         gltfLoader.load(opts.modellPfad + modellSlug + '/' + kuerzel + '.glb',
-          g => resolve(g.scene), undefined, () => resolve(null));
+          g => { modelleFertig.set(key, g.scene); resolve(g.scene); },
+          undefined,
+          () => { modelleFertig.set(key, null); resolve(null); });
       }));
     }
     return modelle.get(key);
@@ -420,6 +423,7 @@ export function erzeugeSzene(container, opts = {}) {
     const armR = e.arm === 'rechts' ? e.armBreite : 0;
     const sitzB = e.breite - armL - armR;
     const rd = modell.ruecken.dicke;
+    const armT = e.armTiefe || e.tiefe;
     const mit = (mesh, x, y, zz) => { mesh.position.set(x * S, y * S, zz * S); g.add(mesh); return mesh; };
 
     /* Sitzblock: Unterteil bis zur Kedernaht, darauf das Sitzpolster mit leichtem Ueberstand */
@@ -430,8 +434,11 @@ export function erzeugeSzene(container, opts = {}) {
     mit(polster(sitzB + 1, polsterH, e.tiefe + 1, 3.5, 2.6, stoffMaterial(tex, sitzB, e.tiefe)),
         armL + sitzB / 2, sitzOben - polsterH / 2 + 1, e.tiefe / 2);
     /* Kedernaht: schmale Kante im Stoffton, etwas abgedunkelt, unter dem Polster */
-    const kederMat = stoffMaterial(tex, sitzB, 4);
-    kederMat.color.set(0xb8b4ae);
+    const kederMat = stoffMaterial(tex, 100, 100);
+    kederMat.map = null; kederMat.bumpMap = null;
+    const mittel = tex && tex.image && tex.image.mittel;
+    if (mittel) kederMat.color.setRGB(mittel[0] / 255, mittel[1] / 255, mittel[2] / 255, T.SRGBColorSpace).multiplyScalar(1.08);
+    else kederMat.color.set(0xc9c2b8);
     const naht = (b, t, x, zz) => mit(new T.Mesh(new T.BoxGeometry(b * S, 1.2 * S, t * S), kederMat), x, sitzOben - KEDER - 0.3, zz);
     naht(sitzB + 1.2, 1.2, armL + sitzB / 2, 0);
     naht(sitzB + 1.2, 1.2, armL + sitzB / 2, e.tiefe);
@@ -466,11 +473,27 @@ export function erzeugeSzene(container, opts = {}) {
   let letzte = null;
 
   let bauToken = 0;
+  /* Baut sofort mit dem, was da ist (parametrische Koerper fuer noch nicht
+     geladene GLBs), und noch einmal, sobald alle GLBs geladen sind. So ist
+     beim ersten Aufruf nie eine leere Buehne zu sehen. */
   function baue(anordnung, z, daten, tex) {
     const token = ++bauToken;
+    const keys = anordnung.teile.map(teil => z.modell + '/' + teil.kuerzel);
+    const alleDa = keys.every(k => modelleFertig.has(k));
+    if (!alleDa) {
+      aufbauen(anordnung, z, daten, tex, keys.map(k => modelleFertig.get(k) || null));
+      Promise.all(anordnung.teile.map(teil => ladeModell(z.modell, teil.kuerzel))).then(vorlagen => {
+        if (token !== bauToken) return;
+        aufbauen(anordnung, z, daten, tex, vorlagen);
+      });
+      return;
+    }
+    aufbauen(anordnung, z, daten, tex, keys.map(k => modelleFertig.get(k)));
+  }
+
+  function aufbauen(anordnung, z, daten, tex, vorlagen) {
     const modell = daten[z.modell];
-    Promise.all(anordnung.teile.map(teil => ladeModell(z.modell, teil.kuerzel))).then(vorlagen => {
-      if (token !== bauToken) return;
+    {
       leeren(sofa);
       const b = anordnung.gesamtBreite;
       const t = anordnung.gesamtTiefe;
@@ -485,7 +508,7 @@ export function erzeugeSzene(container, opts = {}) {
       if (aktuellerBlick === 'nah') blick('nah', false);
       else controls.target.set(0, zielHoehe, 0);
       anfordern();
-    });
+    }
   }
 
   function setze(anordnung, z, daten, stoffBildUrl) {
