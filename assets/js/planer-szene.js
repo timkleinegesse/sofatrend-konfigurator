@@ -12,9 +12,8 @@
 import * as T from './vendor/three.min.js';
 
 const S = 0.01;
-const KISSEN = 14;         /* Sitzkissen-Dicke */
-const RUECKEN_TIEFE = 22;  /* Rueckenblock */
-const RUECKENKISSEN = 10;  /* loses Rueckenkissen vor dem Block */
+const KEDER = 3;           /* Abstand der Kedernaht zur Sitzoberkante */
+const FUSS_RAND = 10;      /* Fuesse von der Aussenkante nach innen */
 const MUSTER_CM = 18;      /* Breite in cm, die ein Musterfoto auf dem Stoff abdeckt */
 
 const RAUM = {
@@ -256,24 +255,35 @@ export function erzeugeSzene(container, opts = {}) {
     return mesh;
   }
 
-  /* Ein Element: Ursprung links-hinten-unten (x rechts, z nach vorne) */
+  /* Ein Element: Ursprung links-hinten-unten (x rechts, z nach vorne).
+     Modena nach den Renders: ein durchgehender Sitzblock mit Kedernaht knapp
+     unter der Oberkante, darauf hinten eine niedrige, duenne Rueckenplatte,
+     seitlich eine dicke Armlehne in Rueckenhoehe bis zum Boden. Beim
+     Longchair reicht die Armlehne nur ueber die normale Tiefe. */
   function baueElement(e, z, modell, tex) {
     const g = new T.Group();
     const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
     const fh = fuss.hoehe;
     const rh = z.rahmen ? modell.rahmen.hoehe : 0;
-    const korpusOben = fh + e.sitzhoehe - KISSEN;
-    const armL = e.armlehne === 'links' ? e.armBreite : 0;
-    const armR = e.armlehne === 'rechts' ? e.armBreite : 0;
+    const unten = fh + rh;
+    const sitzOben = fh + e.sitzhoehe;
+    const armL = e.arm === 'links' ? e.armBreite : 0;
+    const armR = e.arm === 'rechts' ? e.armBreite : 0;
     const sitzB = e.breite - armL - armR;
-    const sitzT = e.tiefe - RUECKEN_TIEFE;
+    const rd = modell.ruecken.dicke;
 
     const mit = (mesh, x, y, zz) => { mesh.position.set(x * S, y * S, zz * S); g.add(mesh); return mesh; };
 
-    /* Fuesse */
+    /* Fuesse: schwarze Gleiter an den Ecken */
     const fussMat = new T.MeshStandardMaterial({ color: fuss.farbe, roughness: 0.5, metalness: fuss.form === 'zylinder' ? 0.6 : 0.1 });
     const fr = fuss.form === 'zylinder' ? 2.2 : 3;
-    [[8, 8], [e.breite - 8, 8], [8, e.tiefe - 8], [e.breite - 8, e.tiefe - 8]].forEach(([fx, fz]) => {
+    /* hinten unter den Aussenecken, vorne unter dem Sitzblock (beim Longchair endet die Armlehne vorher) */
+    const armT = e.armTiefe || e.tiefe;
+    const vorneL = armL && armT < e.tiefe ? armL + FUSS_RAND : FUSS_RAND;
+    const vorneR = armR && armT < e.tiefe ? e.breite - armR - FUSS_RAND : e.breite - FUSS_RAND;
+    const ecken = [[FUSS_RAND, FUSS_RAND], [e.breite - FUSS_RAND, FUSS_RAND], [vorneL, e.tiefe - FUSS_RAND], [vorneR, e.tiefe - FUSS_RAND]];
+    if (e.breite > 150) ecken.push([e.breite / 2, FUSS_RAND], [e.breite / 2, e.tiefe - FUSS_RAND]);
+    ecken.forEach(([fx, fz]) => {
       const f = new T.Mesh(new T.CylinderGeometry(fr * S, fr * S, fh * S, 16), fussMat);
       f.castShadow = true;
       mit(f, fx, fh / 2, fz);
@@ -285,30 +295,31 @@ export function erzeugeSzene(container, opts = {}) {
       mit(quader(e.breite, rh, e.tiefe, 0.6, holz), e.breite / 2, fh + rh / 2, e.tiefe / 2);
     }
 
-    /* Korpus */
-    const korpusH = korpusOben - fh - rh;
-    mit(quader(e.breite - 1, korpusH, e.tiefe - 1, 2.5, stoffMaterial(tex, e.breite, korpusH)),
-        e.breite / 2, fh + rh + korpusH / 2, e.tiefe / 2);
+    /* Sitzblock: Unterteil bis zur Kedernaht, darauf flache Sitzplatte mit leichtem Ueberstand */
+    const blockH = sitzOben - KEDER - unten;
+    mit(quader(sitzB - 0.6, blockH, e.tiefe - 0.6, 2, stoffMaterial(tex, sitzB, blockH)),
+        armL + sitzB / 2, unten + blockH / 2, e.tiefe / 2);
+    const platteH = KEDER + 1.5;
+    mit(quader(sitzB, platteH, e.tiefe, 2.2, stoffMaterial(tex, sitzB, e.tiefe)),
+        armL + sitzB / 2, sitzOben - platteH / 2 + 1.5, e.tiefe / 2);
+    /* Kedernaht: dunkle Linie rund um die Sitzplatte */
+    const kederMat = new T.MeshStandardMaterial({ color: 0x9a948c, roughness: 0.9 });
+    const naht = (b, t, x, zz) => mit(new T.Mesh(new T.BoxGeometry(b * S, 0.7 * S, t * S), kederMat), x, sitzOben - KEDER, zz);
+    naht(sitzB + 0.4, 0.7, armL + sitzB / 2, 0.3);
+    naht(sitzB + 0.4, 0.7, armL + sitzB / 2, e.tiefe - 0.3);
+    naht(0.7, e.tiefe + 0.4, armL + 0.3, e.tiefe / 2);
+    naht(0.7, e.tiefe + 0.4, armL + sitzB - 0.3, e.tiefe / 2);
 
-    /* Armlehnen: volle Hoehe, volle Tiefe */
-    const armH = fh + e.hoehe - (fh + rh);
-    if (armL) mit(quader(armL, armH, e.tiefe - 1, 3.5, stoffMaterial(tex, e.tiefe, armH)), armL / 2, fh + rh + armH / 2, e.tiefe / 2);
-    if (armR) mit(quader(armR, armH, e.tiefe - 1, 3.5, stoffMaterial(tex, e.tiefe, armH)), e.breite - armR / 2, fh + rh + armH / 2, e.tiefe / 2);
+    /* Rueckenplatte: niedrig, duenn, hinten buendig, seitlich eingerueckt */
+    const [rx, rb] = e.ruecken;
+    const rueckH = fh + e.hoehe - sitzOben + 2;
+    mit(quader(rb, rueckH, rd, 2.5, stoffMaterial(tex, rb, rueckH)),
+        rx + rb / 2, sitzOben - 2 + rueckH / 2, rd / 2);
 
-    /* Rueckenblock */
-    const rueckH = fh + e.hoehe - korpusOben;
-    mit(quader(sitzB - 0.5, rueckH, RUECKEN_TIEFE - 1, 3.5, stoffMaterial(tex, sitzB, rueckH)),
-        armL + sitzB / 2, korpusOben + rueckH / 2, RUECKEN_TIEFE / 2);
-
-    /* Sitzkissen */
-    mit(quader(sitzB - 1.5, KISSEN, sitzT - 1.5, 5, stoffMaterial(tex, sitzB, sitzT)),
-        armL + sitzB / 2, korpusOben + KISSEN / 2, RUECKEN_TIEFE + sitzT / 2);
-
-    /* Rueckenkissen, leicht geneigt */
-    const rkH = rueckH - KISSEN + 4;
-    const rk = quader(sitzB - 6, rkH, RUECKENKISSEN, 4.5, stoffMaterial(tex, sitzB, rkH));
-    rk.rotation.x = 0.1;
-    mit(rk, armL + sitzB / 2, korpusOben + KISSEN + rkH / 2 - 1, RUECKEN_TIEFE + RUECKENKISSEN / 2 + 1);
+    /* Armlehne: in Rueckenhoehe, bis zum Boden, beim Longchair nur auf der normalen Tiefe */
+    const armH = fh + e.hoehe - unten;
+    if (armL) mit(quader(armL, armH, armT, 2.5, stoffMaterial(tex, armT, armH)), armL / 2, unten + armH / 2, armT / 2);
+    if (armR) mit(quader(armR, armH, armT, 2.5, stoffMaterial(tex, armT, armH)), e.breite - armR / 2, unten + armH / 2, armT / 2);
 
     return g;
   }
@@ -365,8 +376,9 @@ export function erzeugeSzene(container, opts = {}) {
 
   /* Blickwinkel */
   function blick(name, sanft) {
-    const b = letzte ? letzte.anordnung.gesamtBreite * S : 3;
-    const d = Math.max(3.4, b * 1.25 + 1.4);
+    /* Abstand nach Breite und Tiefe der Reihe, damit auch tiefe Ecken ins Bild passen */
+    const b = letzte ? Math.max(letzte.anordnung.gesamtBreite, letzte.anordnung.gesamtTiefe * 1.6) * S : 3;
+    const d = Math.max(3.4, b * 1.25 + 1.6);
     const ziel = controls.target;
     let p;
     if (name === 'front') p = new T.Vector3(0, 0.9, d);

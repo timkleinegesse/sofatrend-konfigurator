@@ -2,7 +2,8 @@
    sofatrend - Planer: reine Logik ohne DOM.
    Zustand <-> Hash, Anordnung der Elemente, Stoffbild-Pfade.
    Hash: modell/el,el,el/qualitaet/farbe/rahmen|ohne/fuss
-   z. B. modena/al,o,lr/rebel/onyx-169/rahmen/gleiter
+   z. B. modena/al1,m,lr1/rebel/onyx-169/rahmen/gleiter
+   Alte Kuerzel (al, ar, o, lr) werden ueber modell.aliase umgeschrieben.
    ========================================================================== */
 
 export function farbSlug(name) {
@@ -38,7 +39,9 @@ export function parseHash(hash, daten, stoffe) {
   if (teile[0] !== z.modell) return z;
 
   if (teile.length > 1) {
-    z.elemente = teile[1].split(',').filter(k => Object.prototype.hasOwnProperty.call(modell.elemente, k));
+    const aliase = modell.aliase || {};
+    z.elemente = teile[1].split(',').map(k => aliase[k] || k)
+      .filter(k => Object.prototype.hasOwnProperty.call(modell.elemente, k));
   }
   const stoff = stoffe.find(s => qSlug(s) === teile[2]);
   if (stoff) {
@@ -70,16 +73,14 @@ export function anordnung(z, daten) {
   const hinweise = [];
   let x = 0;
   let gesamtTiefe = 0;
+  const n = z.elemente.length;
   z.elemente.forEach((k, i) => {
     const e = modell.elemente[k];
     teile.push({ kuerzel: k, x, breite: e.breite, tiefe: e.tiefe, element: e });
     x += e.breite;
     gesamtTiefe = Math.max(gesamtTiefe, e.tiefe);
-    const letztes = i === z.elemente.length - 1;
-    const erstes = i === 0;
-    if (e.longchair && !letztes) hinweise.push('Longchair rechts gehört an das rechte Ende.');
-    if (e.armlehne === 'links' && !erstes) hinweise.push('Armlehne links steht nicht am linken Ende.');
-    if (e.armlehne === 'rechts' && !letztes && !e.longchair) hinweise.push('Armlehne rechts steht nicht am rechten Ende.');
+    if (e.ende === 'links' && i !== 0) hinweise.push(e.name + ' gehört an das linke Ende.');
+    if (e.ende === 'rechts' && i !== n - 1) hinweise.push(e.name + ' gehört an das rechte Ende.');
   });
   return { teile, gesamtBreite: x, gesamtTiefe, hinweise: [...new Set(hinweise)] };
 }

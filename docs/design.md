@@ -34,7 +34,8 @@ weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
 - Daten: assets/data/planer.js mit Modell "modena": Elemente (Typ, Masse,
   Armlehne links/rechts, Longchair-Tiefe), Fussvarianten, Rahmen.
 - Zustand im Hash: #modena/<elemente>/<qualitaet>/<farbe>/<rahmen>/<fuss>
-  Elemente als Kuerzel-Liste, z. B. al,o,lr  (Armlehne links, ohne, Longchair rechts).
+  Elemente als Kuerzel-Liste, z. B. al1,m,lr1 (Armlehne links S, Mittelelement,
+  Longchair rechts S). Alte Kuerzel al, ar, o, lr werden umgeschrieben.
 - Seite planer.html (de) und en/planer.html; UI-Texte wie in stoffraum.js
   ueber Tabelle DE->EN.
 - Layout wie "Stoff im Raum": links Ansicht, rechts Steuerung in drei

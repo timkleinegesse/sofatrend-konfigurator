@@ -45,7 +45,7 @@ teilen" und „Neu beginnen" stehen im Schritt Übersicht.
 | `tests/` | `npm test` (Logik), `npm run e2e` (Playwright-Rauchtest), `npm run vorlagen` |
 | `docs/` | Design und Umsetzungsplan |
 
-Zustand steht komplett im Link: `konfigurator.html#modena/al,o,lr/rebel/onyx-169/rahmen/gleiter`
+Zustand steht komplett im Link: `konfigurator.html#modena/al1,m,lr1/rebel/onyx-169/rahmen/gleiter`
 (Modell / Elemente / Qualität / Farbe / Rahmen / Fuß). Die letzte Konfiguration
 bleibt im Browser (localStorage) und wird auf der Startseite angeboten.
 

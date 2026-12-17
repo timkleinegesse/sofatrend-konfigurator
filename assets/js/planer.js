@@ -30,12 +30,15 @@ const EN = {
   'Für die 3D-Ansicht wird WebGL benötigt. Bitte einen aktuellen Browser verwenden.':
     '3D view requires WebGL. Please use a current browser.',
   'Drehen mit Maus oder Finger, Zoom mit Rad oder zwei Fingern.': 'Rotate with mouse or finger, zoom with wheel or two fingers.',
-  'Longchair rechts gehört an das rechte Ende.': 'The right-hand longchair belongs at the right end.',
-  'Armlehne links steht nicht am linken Ende.': 'The left armrest is not at the left end.',
-  'Armlehne rechts steht nicht am rechten Ende.': 'The right armrest is not at the right end.',
-  '1-Sitzer mit Armlehne links': 'Single seat, armrest left', '1-Sitzer mit Armlehne rechts': 'Single seat, armrest right',
-  '1-Sitzer ohne Armlehne': 'Single seat without armrest', 'Longchair rechts': 'Longchair right',
-  'Gleiter, versenkt': 'Recessed glides', 'Metallfuß schwarz': 'Black metal foot',
+  ' gehört an das linke Ende.': ' belongs at the left end.', ' gehört an das rechte Ende.': ' belongs at the right end.',
+  'Mittelelement': 'Middle element', 'Mit Armlehne': 'With armrest', 'Offener Abschluss': 'Open end', 'Longchair': 'Longchair',
+  'Armlehne links S': 'Armrest left S', 'Armlehne links M': 'Armrest left M', 'Armlehne links L': 'Armrest left L',
+  'Armlehne rechts S': 'Armrest right S', 'Armlehne rechts M': 'Armrest right M', 'Armlehne rechts L': 'Armrest right L',
+  'Offener Abschluss links S': 'Open end left S', 'Offener Abschluss links L': 'Open end left L',
+  'Offener Abschluss rechts S': 'Open end right S', 'Offener Abschluss rechts L': 'Open end right L',
+  'Longchair links S': 'Longchair left S', 'Longchair links L': 'Longchair left L',
+  'Longchair rechts S': 'Longchair right S', 'Longchair rechts L': 'Longchair right L',
+  'Gleiter schwarz': 'Black glides', 'Metallfuß schwarz': 'Black metal foot',
   'Planungsanfrage': 'Planning request', 'Gesamtmaß ca.': 'Overall size approx.', 'Link': 'Link',
   'Ausführung:': 'Finish:', 'Bezug:': 'Cover:', 'Elemente:': 'Elements:',
   'Ihre Planung wird mit allen Angaben an das Kontaktformular übergeben. Dort ergänzen Sie Firma und Ansprechpartner.':
@@ -44,7 +47,12 @@ const EN = {
   'Flachgewebe': 'Flat weave', 'Chenille-Flachgewebe': 'Chenille flat weave'
 };
 const EN_AKTIV = document.documentElement.lang === 'en';
-const T = s => (EN_AKTIV && EN[s]) || s;
+const T = s => {
+  if (!EN_AKTIV) return s;
+  if (EN[s]) return EN[s];
+  const m = /^(.*)( gehört an das (?:linke|rechte) Ende\.)$/.exec(s);
+  return m ? T(m[1]) + T(m[2]) : s;
+};
 /* Kontaktformular der sofatrend-Website (nimmt anliegen=planung und nachricht entgegen) */
 const KONTAKT_URL = 'https://timkleinegesse.github.io/mywebsite/' + (EN_AKTIV ? 'en/' : '') + 'kontakt.html';
 
@@ -166,18 +174,24 @@ export function init() {
   /* Schritt 1: Elemente */
   const pE = seiten.elemente;
   pE.appendChild(titel(T('Elemente')));
-  const kacheln = el('div', 'pl-tiles kf-tiles');
-  modell().reihenfolge.forEach(k => {
-    const e = modell().elemente[k];
-    const b = button('pl-tile kf-tile');
-    const sk = el('span', 'kf-tile__skizze');
-    sk.appendChild(skizze(e));
-    b.append(sk, el('span', 'pl-tile__name', T(e.name)), el('span', 'pl-tile__mass', e.breite + ' × ' + e.tiefe + ' cm'),
-             el('span', 'pl-tile__add', '+ ' + T('Hinzufügen')));
-    b.addEventListener('click', () => { z.elemente.push(k); render(true); });
-    kacheln.appendChild(b);
+  modell().gruppen.forEach(gr => {
+    pE.appendChild(sub(T(gr.name)));
+    const kacheln = el('div', 'pl-tiles kf-tiles');
+    gr.kuerzel.forEach(k => {
+      const e = modell().elemente[k];
+      const b = button('pl-tile kf-tile');
+      const bild = el('span', 'kf-tile__skizze');
+      const img = document.createElement('img');
+      img.src = ASSETS + 'assets/img/elemente/' + k + '.webp';
+      img.alt = ''; img.width = 480; img.height = 320; img.loading = 'lazy';
+      bild.appendChild(img);
+      b.append(bild, el('span', 'pl-tile__name', T(e.name)), el('span', 'pl-tile__mass', e.breite + ' × ' + e.tiefe + ' cm'),
+               el('span', 'pl-tile__add', '+ ' + T('Hinzufügen')));
+      b.addEventListener('click', () => { z.elemente.push(k); render(true); });
+      kacheln.appendChild(b);
+    });
+    pE.appendChild(kacheln);
   });
-  pE.appendChild(kacheln);
   pE.appendChild(sub(T('Ihre Reihe')));
   const reihe = el('ol', 'pl-row');
   pE.appendChild(reihe);
@@ -427,28 +441,4 @@ export function init() {
 }
 
 /* Kleine Draufsicht-Skizze eines Elements (SVG) fuer die Kacheln */
-function skizze(e) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  const W = 120, H = 120, pad = 10;
-  const k = (W - 2 * pad) / 180; /* 180 cm passen in die Breite */
-  const b = e.breite * k, t = e.tiefe * k;
-  const x = pad + ((W - 2 * pad) - b) / 2, y = pad + ((H - 2 * pad) - t) / 2;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('aria-hidden', 'true');
-  const r = (rx, ry, rw, rh, f, s) => {
-    const n = document.createElementNS(NS, 'rect');
-    n.setAttribute('x', rx); n.setAttribute('y', ry); n.setAttribute('width', rw); n.setAttribute('height', rh);
-    n.setAttribute('rx', 3); n.setAttribute('fill', f); if (s) n.setAttribute('stroke', s);
-    svg.appendChild(n);
-  };
-  r(x, y, b, t, '#e7dfd1', '#9b9082');
-  const arm = e.armBreite * k;
-  if (e.armlehne === 'links') r(x, y, arm, t, '#cfc5b4');
-  if (e.armlehne === 'rechts') r(x + b - arm, y, arm, t, '#cfc5b4');
-  const al = e.armlehne === 'links' ? arm : 0, ar = e.armlehne === 'rechts' ? arm : 0;
-  r(x + al, y, b - al - ar, 22 * k, '#cfc5b4');
-  return svg;
-}
-
 init();

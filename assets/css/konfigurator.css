@@ -108,8 +108,8 @@
 .kf-sub:first-of-type { margin-top: .25rem; }
 
 .kf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.kf-tile__skizze { display: block; aspect-ratio: 3 / 2; background: var(--card); border: 1px solid var(--line); margin-bottom: .4rem; }
-.kf-tile__skizze svg { width: 100%; height: 100%; display: block; }
+.kf-tile__skizze { display: block; aspect-ratio: 3 / 2; background: #fff; border: 1px solid var(--line); margin-bottom: .4rem; overflow: hidden; }
+.kf-tile__skizze img, .kf-tile__skizze svg { width: 100%; height: 100%; display: block; object-fit: cover; }
 
 .kf-cards { display: grid; gap: .5rem; }
 .kf-card {
