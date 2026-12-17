@@ -1,0 +1,158 @@
+"""Erzeugt die Modena-Polsterkoerper als GLB je Elementtyp (ohne Fuesse und Rahmen).
+Einheiten: Meter. Ursprung: linke hintere untere Ecke des Elements, x nach rechts,
+Rueckseite bei y=0, Vorderseite bei y=-tiefe (glTF: +z), z nach oben."""
+import bpy, bmesh, json, math, os, sys
+from mathutils import Vector
+
+DATEN = json.load(open(sys.argv[sys.argv.index('--') + 1]))
+AUS = sys.argv[sys.argv.index('--') + 2]
+S = 0.01
+KEDER = 5          # Kedernaht unter der Sitzoberkante (cm)
+RD = DATEN['ruecken']['dicke']
+
+def leeren():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def box(name, b, h, t, x0, z0, y0, bevel, woelbung, keder_hoehe=None, verts_sub=True):
+    """Quader b x t x h (cm) mit linker hinterer unterer Ecke bei (x0, y0, z0);
+    y laeuft von y0 nach -t (vorne). bevel = Kantenradius cm, woelbung = Bauch cm."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x = (v.co.x + 0.5) * b
+        v.co.y = -(v.co.y + 0.5) * t
+        v.co.z = (v.co.z + 0.5) * h
+    # erst Raster auf allen Flaechen (fuer die Woelbung), dann die Wuerfelkanten runden
+    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=4, use_grid_fill=True)
+    eps = 1e-4
+    def am_rand(v):
+        return sum(1 for a, lo, hi in ((v.co.x, 0, b), (v.co.y, -t, 0), (v.co.z, 0, h)) if abs(a - lo) < eps or abs(a - hi) < eps)
+    kanten = [e for e in bm.edges if am_rand(e.verts[0]) >= 2 and am_rand(e.verts[1]) >= 2
+              and sum(1 for i in range(3) if abs(e.verts[0].co[i] - e.verts[1].co[i]) < eps) == 2]
+    r = min(bevel, b / 2 - 0.1, h / 2 - 0.1, t / 2 - 0.1)
+    bmesh.ops.bevel(bm, geom=kanten, offset=r, segments=6, profile=0.5, affect='EDGES')
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.normal_update()
+    if woelbung:
+        hx, hy, hz = b / 2, t / 2, h / 2
+        for v in bm.verts:
+            c = ((v.co.x - hx) / hx, (v.co.y + hy) / hy, (v.co.z - hz) / hz)
+            n = v.normal.copy()
+            k = max(range(3), key=lambda i: abs(n[i]))
+            d = woelbung
+            for i in range(3):
+                if i != k:
+                    d *= max(0.0, 1 - abs(c[i]) ** 2.5)
+            v.co += n * d
+        bm.normal_update()
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    ob.location = (x0 * S, y0 * S, z0 * S)
+    ob.scale = (S, S, S)
+    for p in me.polygons:
+        p.use_smooth = True
+    return ob
+
+def woelb(c, woelbung, k):
+    """Bauch-Verschiebung wie in box(): Produkt ueber die beiden Tangentialachsen."""
+    d = woelbung
+    for i in range(3):
+        if i != k:
+            d *= max(0.0, 1 - abs(c[i]) ** 2.5)
+    return d
+
+def keder(name, b, t, h, x0, y0, z0, bevel, woelbung, naht=0, oben=False, dicke=0.4):
+    """Kedernaht als Schnur um den Koerper b x t x h (lokale Koordinaten wie box()).
+    oben=False: waagrecht auf den Seitenflaechen bei lokaler Hoehe naht, folgt der Woelbung.
+    oben=True: auf der gerundeten Oberkante (45-Grad-Punkt der Rundung)."""
+    cu = bpy.data.curves.new(name, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = dicke * S
+    cu.bevel_resolution = 2
+    cu.resolution_u = 2
+    sp = cu.splines.new('POLY')
+    r = min(bevel, b / 2 - 0.1, h / 2 - 0.1, t / 2 - 0.1)
+    hx, hy, hz = b / 2, t / 2, h / 2
+    ins = r * (1 - math.sqrt(0.5)) if oben else 0.0   # Einzug auf der Oberkante
+    zk = h - ins if oben else naht
+    pts = []
+    # Umriss: Rechteck (ins .. b-ins) x (-ins .. -(t-ins)) mit Eckradius r, dicht abgetastet
+    rr = max(r - ins, 0.5)
+    ecken = [(ins + rr, -(ins + rr), 90), (ins + rr, -(t - ins - rr), 180),
+             (b - ins - rr, -(t - ins - rr), 270), (b - ins - rr, -(ins + rr), 0)]
+    gerade = [(b - 2 * (ins + rr)), (t - 2 * (ins + rr))] * 2   # Laengen der geraden Stuecke nach jeder Ecke
+    for (cx, cy, a0), laenge in zip(ecken, [gerade[1], gerade[0], gerade[1], gerade[0]]):
+        for i in range(7):
+            a = math.radians(a0 + i * 15)
+            pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+        ax, ay = pts[-1]
+        ea = math.radians(a0 + 90 + 90)   # Laufrichtung nach der Ecke
+        n = max(2, int(laenge / 5))
+        for i in range(1, n):
+            pts.append((ax + math.cos(ea) * laenge * i / n, ay + math.sin(ea) * laenge * i / n))
+    ausg = []
+    for (x, y) in pts:
+        c = ((x - hx) / hx, (y + hy) / hy, (zk - hz) / hz)
+        if oben:
+            nx, ny, nz = 0.0, 0.0, 1.0
+            k = 2
+            d = woelb(c, woelbung, k) * 0.5
+            ausg.append((x, y, zk + d))
+        else:
+            # Flaechennormale: Seite, auf der der Punkt liegt
+            if abs(y) < 1e-3 or abs(y + t) < 1e-3:
+                k, n = 1, (0.0, 1.0 if y > -hy else -1.0, 0.0)
+            elif abs(x) < 1e-3 or abs(x - b) < 1e-3:
+                k, n = 0, (-1.0 if x < hx else 1.0, 0.0, 0.0)
+            else:   # Eckbogen: Normale radial
+                n = (c[0], c[1], 0.0)
+                ln = math.hypot(n[0], n[1]) or 1
+                n = (n[0] / ln, n[1] / ln, 0.0)
+                k = 0 if abs(n[0]) >= abs(n[1]) else 1
+            d = woelb(c, woelbung, k)
+            ausg.append((x + n[0] * d, y + n[1] * d, zk))
+    sp.points.add(len(ausg) - 1)
+    for p, (x, y, zz) in zip(sp.points, ausg):
+        p.co = (x * S, y * S, zz * S, 1)
+    sp.use_cyclic_u = True
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.collection.objects.link(ob)
+    ob.location = (x0 * S, y0 * S, z0 * S)
+    return ob
+
+def element(code, e):
+    leeren()
+    b, t, h, sh = e['breite'], e['tiefe'], e['hoehe'], e['sitzhoehe']
+    armL = e['armBreite'] if e['arm'] == 'links' else 0
+    armR = e['armBreite'] if e['arm'] == 'rechts' else 0
+    sitzB = b - armL - armR
+    armT = e['armTiefe'] or t
+    # Sitzblock: ein Koerper, oben staerker gerundet
+    box('sitz', sitzB - 0.4, sh, t - 0.4, armL + 0.2, 0, -0.2, 3.2, 1.4)
+    keder('keder_sitz', sitzB - 0.4, t - 0.4, sh, armL + 0.2, -0.2, 0, 3.2, 1.4, naht=sh - KEDER)
+    # Rueckenplatte
+    rx, rb = e['ruecken']
+    rh = h - sh + 2
+    box('ruecken', rb, rh, RD, rx, sh - 2, 0, 3.5, 1.6)
+    keder('keder_ruecken', rb, RD, rh, rx, 0, sh - 2, 3.5, 1.6, oben=True)
+    # Armlehnen
+    for seite, breite in (('links', armL), ('rechts', armR)):
+        if not breite:
+            continue
+        x0 = 0 if seite == 'links' else b - breite
+        box('arm_' + seite, breite, h, armT, x0, 0, 0, 4.0, 1.5)
+        keder('keder_arm_' + seite, breite, armT, h, x0, 0, 0, 4.0, 1.5, oben=True)
+    # Export
+    pfad = os.path.join(AUS, code + '.glb')
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=pfad, export_format='GLB', export_materials='NONE',
+                              export_apply=True, export_yup=True, export_normals=True,
+                              export_texcoords=True, export_animations=False, export_skins=False,
+                              export_lights=False, export_cameras=False)
+    print('ok', code, os.path.getsize(pfad) // 1024, 'KB')
+
+for code, e in DATEN['elemente'].items():
+    element(code, e)

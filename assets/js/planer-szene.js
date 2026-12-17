@@ -34,13 +34,18 @@ export function erzeugeSzene(container, opts = {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.toneMapping = T.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.domElement.className = 'pl-canvas';
   container.appendChild(renderer.domElement);
 
   const scene = new T.Scene();
   scene.background = new T.Color(RAUM.hintergrund);
+  /* Studio-Umgebung fuer weiche Reflexe und Fuellicht */
+  const pmrem = new T.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.65;
+  pmrem.dispose();
   scene.fog = new T.Fog(RAUM.hintergrund, 5, 14);
 
   const camera = new T.PerspectiveCamera(30, 4 / 3, 0.1, 40);
@@ -61,18 +66,18 @@ export function erzeugeSzene(container, opts = {}) {
   scene.add(boden);
 
   /* Licht: weiches Tageslicht von vorne links, Himmel/Boden-Aufhellung */
-  scene.add(new T.HemisphereLight(0xfff8f0, 0xe6dfd4, 1.4));
-  const sonne = new T.DirectionalLight(0xfff4e6, 2.0);
+  scene.add(new T.HemisphereLight(0xfff8f0, 0xe6dfd4, 0.7));
+  const sonne = new T.DirectionalLight(0xfff4e6, 1.6);
   sonne.position.set(-3.5, 5.5, 4.5);
   sonne.castShadow = true;
   sonne.shadow.mapSize.set(2048, 2048);
-  sonne.shadow.radius = 6;
+  sonne.shadow.radius = 10;
   sonne.shadow.bias = -0.0004;
   sonne.shadow.normalBias = 0.02;
   const sc = sonne.shadow.camera;
   sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 20;
   scene.add(sonne);
-  const fuell = new T.DirectionalLight(0xe8f0ff, 0.5);
+  const fuell = new T.DirectionalLight(0xe8f0ff, 0.35);
   fuell.position.set(4, 3, -2);
   scene.add(fuell);
 
@@ -198,7 +203,8 @@ export function erzeugeSzene(container, opts = {}) {
       for (let i = 0; i < d.length; i += 4) {
         for (let k = 0; k < 3; k++) {
           const low = Math.max(8, b[i + k]);
-          d[i + k] = Math.min(255, d[i + k] * (m[k] / low));
+          const v = Math.min(255, d[i + k] * (m[k] / low));
+          d[i + k] = m[k] + (v - m[k]) * 0.55;   /* Kontrast des Musters gedaempft */
         }
       }
       ctx.putImageData(a, 0, 0);
@@ -222,16 +228,63 @@ export function erzeugeSzene(container, opts = {}) {
   }
 
   function stoffMaterial(tex, breiteCm, hoeheCm) {
-    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
+    const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0,
+      sheen: 0.45, sheenRoughness: 0.7, sheenColor: new T.Color(0xfff6ea), envMapIntensity: 0.8 });
     if (tex) {
       const t = tex.clone();
       t.needsUpdate = true;
       t.repeat.set(Math.max(1, breiteCm / MUSTER_CM), Math.max(1, hoeheCm / MUSTER_CM));
       m.map = t;
+      m.bumpMap = t;
+      m.bumpScale = 0.0025;
     } else {
       m.color.set(0xb9b1a6);
     }
     return m;
+  }
+
+  /* Polsterkoerper aus Blender (assets/modelle/<modell>/<kuerzel>.glb), je Typ einmal geladen */
+  const gltfLoader = new T.GLTFLoader();
+  const modelle = new Map();
+  function ladeModell(modellSlug, kuerzel) {
+    const key = modellSlug + '/' + kuerzel;
+    if (!modelle.has(key)) {
+      modelle.set(key, new Promise(resolve => {
+        gltfLoader.load(opts.modellPfad + modellSlug + '/' + kuerzel + '.glb',
+          g => resolve(g.scene), undefined, () => resolve(null));
+      }));
+    }
+    return modelle.get(key);
+  }
+
+  /* Element aus GLB: Stoff auf die Polsterkoerper, Keder etwas dunkler, Fuesse und Rahmen parametrisch */
+  function baueElementGlb(vorlage, e, z, modell, tex) {
+    const g = baueUnterbau(e, z, modell);
+    const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
+    const unten = fuss.hoehe + (z.rahmen ? modell.rahmen.hoehe : 0);
+    const kederMat = stoffMaterial(tex, 40, 4);
+    kederMat.color.set(0xd9d5ce);
+    const box = new T.Box3();
+    vorlage.traverse(o => {
+      if (!o.isMesh) return;
+      const mesh = new T.Mesh(o.geometry, null);
+      mesh.userData.geteilt = true;
+      if (o.name.startsWith('keder')) {
+        mesh.material = kederMat;
+      } else {
+        box.setFromBufferAttribute(o.geometry.attributes.position);
+        const gr = box.getSize(new T.Vector3());
+        mesh.material = stoffMaterial(tex, Math.max(gr.x, gr.z) / S, gr.y / S);
+      }
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.position.copy(o.position);
+      mesh.quaternion.copy(o.quaternion);
+      mesh.scale.copy(o.scale);
+      mesh.position.y += unten * S;
+      g.add(mesh);
+    });
+    return g;
   }
 
   function quader(b, h, t, radius, mat) {
@@ -294,18 +347,14 @@ export function erzeugeSzene(container, opts = {}) {
      unter der Oberkante, darauf hinten eine niedrige, duenne Rueckenplatte,
      seitlich eine dicke Armlehne in Rueckenhoehe bis zum Boden. Beim
      Longchair reicht die Armlehne nur ueber die normale Tiefe. */
-  function baueElement(e, z, modell, tex) {
+  /* Fuesse und optionaler Sichtholzrahmen (fuer GLB- und parametrische Koerper gleich) */
+  function baueUnterbau(e, z, modell) {
     const g = new T.Group();
     const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
     const fh = fuss.hoehe;
     const rh = z.rahmen ? modell.rahmen.hoehe : 0;
-    const unten = fh + rh;
-    const sitzOben = fh + e.sitzhoehe;
     const armL = e.arm === 'links' ? e.armBreite : 0;
     const armR = e.arm === 'rechts' ? e.armBreite : 0;
-    const sitzB = e.breite - armL - armR;
-    const rd = modell.ruecken.dicke;
-
     const mit = (mesh, x, y, zz) => { mesh.position.set(x * S, y * S, zz * S); g.add(mesh); return mesh; };
 
     /* Fuesse: schwarze Gleiter an den Ecken */
@@ -328,6 +377,22 @@ export function erzeugeSzene(container, opts = {}) {
       const holz = new T.MeshStandardMaterial({ color: modell.rahmen.farbe, roughness: 0.55, metalness: 0 });
       mit(quader(e.breite, rh, e.tiefe, 0.6, holz), e.breite / 2, fh + rh / 2, e.tiefe / 2);
     }
+    return g;
+  }
+
+  /* Parametrischer Ersatz, falls kein GLB geladen werden kann */
+  function baueElement(e, z, modell, tex) {
+    const g = baueUnterbau(e, z, modell);
+    const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
+    const fh = fuss.hoehe;
+    const rh = z.rahmen ? modell.rahmen.hoehe : 0;
+    const unten = fh + rh;
+    const sitzOben = fh + e.sitzhoehe;
+    const armL = e.arm === 'links' ? e.armBreite : 0;
+    const armR = e.arm === 'rechts' ? e.armBreite : 0;
+    const sitzB = e.breite - armL - armR;
+    const rd = modell.ruecken.dicke;
+    const mit = (mesh, x, y, zz) => { mesh.position.set(x * S, y * S, zz * S); g.add(mesh); return mesh; };
 
     /* Sitzblock: Unterteil bis zur Kedernaht, darauf das Sitzpolster mit leichtem Ueberstand */
     const blockH = sitzOben - KEDER - unten;
@@ -361,7 +426,7 @@ export function erzeugeSzene(container, opts = {}) {
 
   function leeren(obj) {
     obj.traverse(o => {
-      if (o.geometry) o.geometry.dispose();
+      if (o.geometry && !o.userData.geteilt) o.geometry.dispose();
       if (o.material) {
         if (o.material.map) o.material.map.dispose();
         o.material.dispose();
@@ -372,19 +437,25 @@ export function erzeugeSzene(container, opts = {}) {
 
   let letzte = null;
 
+  let bauToken = 0;
   function baue(anordnung, z, daten, tex) {
-    leeren(sofa);
+    const token = ++bauToken;
     const modell = daten[z.modell];
-    const b = anordnung.gesamtBreite;
-    const t = anordnung.gesamtTiefe;
-    anordnung.teile.forEach(teil => {
-      const g = baueElement(teil.element, z, modell, tex);
-      g.position.set((teil.x - b / 2) * S, 0, (-t / 2) * S);
-      sofa.add(g);
+    Promise.all(anordnung.teile.map(teil => ladeModell(z.modell, teil.kuerzel))).then(vorlagen => {
+      if (token !== bauToken) return;
+      leeren(sofa);
+      const b = anordnung.gesamtBreite;
+      const t = anordnung.gesamtTiefe;
+      anordnung.teile.forEach((teil, i) => {
+        const g = vorlagen[i] ? baueElementGlb(vorlagen[i], teil.element, z, modell, tex)
+                              : baueElement(teil.element, z, modell, tex);
+        g.position.set((teil.x - b / 2) * S, 0, (-t / 2) * S);
+        sofa.add(g);
+      });
+      masseBauen(anordnung);
+      controls.target.set(0, Math.min(0.45, 0.25 + b * S * 0.05), 0);
+      anfordern();
     });
-    masseBauen(anordnung);
-    controls.target.set(0, Math.min(0.45, 0.25 + b * S * 0.05), 0);
-    anfordern();
   }
 
   function setze(anordnung, z, daten, stoffBildUrl) {

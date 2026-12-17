@@ -283,7 +283,7 @@ export function init() {
   root.append(stage, panel, bar);
 
   /* ------------------------------------------------------------ Szene */
-  const szene = erzeugeSzene(view, { animation: !matchMedia('(prefers-reduced-motion: reduce)').matches });
+  const szene = erzeugeSzene(view, { animation: !matchMedia('(prefers-reduced-motion: reduce)').matches, modellPfad: ASSETS + 'assets/modelle/' });
   if (!szene) {
     view.appendChild(el('p', 'callout pl-nowebgl', T('Für die 3D-Ansicht wird WebGL benötigt. Bitte einen aktuellen Browser verwenden.')));
     rechts.hidden = true;

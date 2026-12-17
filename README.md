@@ -37,10 +37,12 @@ teilen" und „Neu beginnen" stehen im Schritt Übersicht.
 | `assets/img/stoffe/` | 148 Musterfotos 360 px, als Textur genutzt |
 | `assets/img/vorlagen/` | Vorschaubilder, erzeugt mit `npm run vorlagen` aus dem eigenen Konfigurator |
 | `assets/js/planer-modell.js` | reine Logik: Link-Zustand, Anordnung, Hinweise (ohne DOM) |
-| `assets/js/planer-szene.js` | 3D-Szene mit three.js, Elemente parametrisch, Maßlinien |
+| `assets/js/planer-szene.js` | 3D-Szene mit three.js: lädt je Elementtyp den Polsterkörper (GLB), Stoff als physikalisches Material, Studio-Licht, Maßlinien; parametrischer Ersatz, falls ein GLB fehlt |
+| `assets/modelle/modena/` | Polsterkörper je Elementtyp (GLB, 110–175 KB), erzeugt mit `tools/blender/modena.py` |
+| `tools/blender/` | Blender-Skript (bpy) und Elementdaten, erzeugt die GLBs aus den Maßen in `planer.js` |
 | `assets/js/planer.js` | Arbeitsbereich: Schritte, Leiste, Texte DE/EN |
 | `assets/js/start.js` | Startseite: Vorlagen, letzte Konfiguration (localStorage) |
-| `assets/js/vendor/three.min.js` | three.js 0.187 (MIT), gebündelt: Kern, OrbitControls, RoundedBoxGeometry |
+| `assets/js/vendor/three.min.js` | three.js 0.187 (MIT), gebündelt: Kern, OrbitControls, RoundedBoxGeometry, GLTFLoader, RoomEnvironment |
 | `assets/css/` | base.css, start.css, konfigurator.css, stoffraum.css, planer.css |
 | `tests/` | `npm test` (Logik), `npm run e2e` (Playwright-Rauchtest), `npm run vorlagen` |
 | `docs/` | Design und Umsetzungsplan |
@@ -52,14 +54,20 @@ bleibt im Browser (localStorage) und wird auf der Startseite angeboten.
 ## Weitere Modelle
 
 Je Modell ein Eintrag in `assets/data/planer.js` (Elemente mit Kürzel, Maßen,
-Armlehnenseite, Longchair). Kantige Modelle funktionieren parametrisch;
-runde oder Funktionsmodelle (Modular, Bellagio) brauchen echte 3D-Modelle
-(GLB) je Element, die in `planer-szene.js` an die Stelle von `baueElement`
-treten.
+Armlehnenseite, Longchair) und je Elementtyp ein GLB unter
+`assets/modelle/<modell>/<kürzel>.glb` (Ursprung hinten links unten, x nach
+rechts, y nach oben, z nach vorn; Netze `sitz`, `ruecken`, `arm_*`, `keder_*`;
+ohne Material, ohne Füße). Für Modena erzeugt `tools/blender/modena.py` die
+Dateien aus den Maßen:
+
+    python -m venv venv && venv/bin/pip install bpy
+    venv/bin/python tools/blender/modena.py -- tools/blender/elemente.json assets/modelle/modena
+
+Fehlt ein GLB, baut `planer-szene.js` das Element parametrisch (gerundete Quader).
 
 ## Offen
 
 - Elementmaße und Fußvarianten vom Werk
-- CAD-/3D-Daten des Werks für GLB-Modelle (Frage an sofatrend)
+- Originale 3D-Daten des Werks (die GLBs sind nach den Renders nachmodelliert, nicht die Werksgeometrie)
 - Kachelbare Stofftexturen (die Musterfotos zeigen ein leichtes Raster)
 - Hosting und Domain (z. B. GitHub Pages oder Unterordner der Website)
