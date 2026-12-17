@@ -41,6 +41,7 @@ teilen" und „Neu beginnen" stehen im Schritt Übersicht.
 | `assets/js/planer-szene.js` | 3D-Szene mit three.js: lädt je Elementtyp den Polsterkörper (GLB), Stoff als physikalisches Material, Studio-Licht, Maßlinien; parametrischer Ersatz, falls ein GLB fehlt |
 | `assets/modelle/modena/` | Polsterkörper je Elementtyp (21 GLB), erzeugt mit `tools/blender/modena.py` |
 | `tools/blender/` | Blender-Skript (bpy) und Elementdaten, erzeugt die GLBs aus den Maßen in `planer.js` |
+| `tools/version.mjs` | `npm run version`: hängt an CSS-/JS-Verweise und Modul-Importe `?v=<Zeitstempel>` (Cache der Browser umgehen); vor jedem Commit mit CSS-/JS-Änderungen ausführen |
 | `tools/stoffe-kachelbar.py` | macht die großen Musterfotos der Website kachelbar (Ausleuchtung begradigen, Schnitt auf beste Naht, Naht überblenden) |
 | `assets/js/planer.js` | Arbeitsbereich: Schritte, Leiste, Texte DE/EN |
 | `assets/js/start.js` | Startseite: Vorlagen, letzte Konfiguration (localStorage) |

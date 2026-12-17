@@ -8,6 +8,7 @@
     "e2e": "node tests/planer.e2e.mjs",
     "vorlagen": "node tests/vorlagen-bilder.mjs",
     "start": "python3 -m http.server 8080",
-    "elemente": "node tests/elemente-bilder.mjs"
+    "elemente": "node tests/elemente-bilder.mjs",
+    "version": "node tools/version.mjs"
   }
 }
