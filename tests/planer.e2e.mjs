@@ -62,6 +62,8 @@ try {
 
   await page.locator('.kf-weiter').nth(2).click();
   check((await page.locator('.kf-plan .sr-info__name').innerText()).includes('309 × 170 cm'), 'Uebersicht zeigt Gesamtmass');
+  check(await page.locator('.kf-aktionen .kf-bar__btn', { hasText: 'Konfiguration teilen' }).count() === 1, 'Teilen-Button steht in der Uebersicht');
+  check(await page.locator('.kf-bar .kf-bar__btn').count() === 0, 'Leiste enthaelt nur Mass und Anfrage');
   const href = await page.locator('.kf-bar__cta').getAttribute('href');
   check(href.startsWith('https://timkleinegesse.github.io/mywebsite/kontakt.html?anliegen=planung&nachricht='), 'Anfrage geht an das Kontaktformular der Website');
   const nachricht = decodeURIComponent(href.split('nachricht=')[1]);
@@ -97,6 +99,8 @@ try {
   await mobil.goto(BASE + 'konfigurator.html', { waitUntil: 'networkidle' });
   await mobil.waitForTimeout(800);
   check(await mobil.locator('#planer canvas').count() === 1, 'Mobil: Canvas vorhanden');
+  const barBox = await mobil.locator('.kf-bar').boundingBox();
+  check(barBox && barBox.height < 80, 'Mobil: Leiste einzeilig (' + Math.round(barBox ? barBox.height : 0) + 'px)');
   if (shots) { await mobil.screenshot({ path: shots + '/konfigurator-mobil.png', fullPage: true }); await mobil.goto(BASE + 'index.html', { waitUntil: 'networkidle' }); await mobil.screenshot({ path: shots + '/start-mobil.png', fullPage: true }); }
 
   check(konsole.length === 0, 'Keine Konsolenfehler' + (konsole.length ? ': ' + konsole.slice(0, 3).join(' | ') : ''));

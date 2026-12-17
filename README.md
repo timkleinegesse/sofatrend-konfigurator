@@ -24,7 +24,8 @@ Orientierung an gängigen Sofa-Konfiguratoren (Casarista): Startseite mit
 Vorlagen und „Letzte Konfiguration fortsetzen", bildschirmfüllender
 Arbeitsbereich mit 3D-Ansicht links, Schritt-Reitern rechts (Elemente ›
 Bezug › Ausführung › Übersicht), Schalter „Abmessungen" für Maßlinien im
-3D und fester Leiste unten mit „Konfiguration teilen" und „Planung anfragen".
+3D und fester Leiste unten mit Gesamtmaß und „Planung anfragen". „Konfiguration
+teilen" und „Neu beginnen" stehen im Schritt Übersicht.
 
 | Datei | Zweck |
 |---|---|

@@ -247,23 +247,24 @@ export function init() {
   pU.appendChild(planText);
   pU.appendChild(el('p', 'kf-note', T('Ihre Planung wird mit allen Angaben an das Kontaktformular übergeben. Dort ergänzen Sie Firma und Ansprechpartner.')));
   pU.appendChild(el('p', 'kf-note kf-note--klein', T('Darstellung zur Orientierung: Maße gerundet, Stoffe changieren und weichen chargenbedingt ab – verbindlich sind Originalmuster und Typenliste.')));
-  pU.appendChild(navZeile('ausfuehrung', null));
-
-  /* ------------------------------------------------------- Fussleiste */
-  const bar = el('div', 'kf-bar');
-  const barLinks = el('div', 'kf-bar__group');
+  const aktionen = el('div', 'kf-aktionen');
   const teilen = button('kf-bar__btn', T('Konfiguration teilen'));
   const neu = button('kf-bar__btn kf-bar__btn--ghost', T('Neu beginnen'));
   const kopiertStatus = el('span', 'pl-status');
   kopiertStatus.setAttribute('role', 'status');
   kopiertStatus.setAttribute('aria-live', 'polite');
-  barLinks.append(teilen, neu, kopiertStatus);
+  aktionen.append(teilen, neu, kopiertStatus);
+  pU.appendChild(aktionen);
+  pU.appendChild(navZeile('ausfuehrung', null));
+
+  /* ------------------------------------------------------- Fussleiste */
+  const bar = el('div', 'kf-bar');
   const barMitte = el('div', 'kf-bar__info');
   const barMass = el('strong', 'kf-bar__mass');
   const barMeta = el('span', 'kf-bar__meta');
   barMitte.append(barMass, barMeta);
   const anfrage = el('a', 'btn kf-bar__cta', T('Planung anfragen'));
-  bar.append(barLinks, barMitte, anfrage);
+  bar.append(barMitte, anfrage);
 
   root.append(stage, panel, bar);
 
