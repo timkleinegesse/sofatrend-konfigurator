@@ -1,0 +1,44 @@
+# 3D-Planer (Pilot: Modena) – Design
+
+## Absicht
+Haendler sollen ein Modell der Kollektion aus seinen Elementen zusammenstellen,
+in 3D betrachten, mit Stoff und Ausfuehrung versehen und die Planung als
+Anfrage an sofatrend senden. Keine Preise, kein Login. Pilot ist Modena,
+weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
+
+## Ziele / Nicht-Ziele
+- Ziel: 3D-Ansicht (drehen, zoomen, feste Blickwinkel), Elemente anreihen,
+  Stoff aus der bestehenden Kollektion als Textur, Sichtholzrahmen an/aus,
+  Planungsuebersicht, Link teilen (Zustand in der URL), Anfrage ueber das
+  bestehende Kontaktformular, englische Fassung.
+- Nicht-Ziel: Preise, Warenkorb, fotorealistische Renderings, Raumplanung
+  mit Waenden/Massen, weitere Modelle im Pilot.
+- Anti-Ziel: externer Dienst oder CDN; die Seite bleibt statisch.
+
+## Randbedingungen
+- Elementmasse liegen nicht vor: Platzhalter in den Daten, klar markiert.
+- Build-Skript (tools/) liegt nicht im Repository: Kopf-/Fusszeile werden
+  aus stoff-im-raum.html uebernommen, englische Seite ebenso aus en/.
+- Kontaktformular hat ein Select "anliegen"; neue Option "Planungsanfrage",
+  Nachricht wird aus URL-Parametern vorbefuellt.
+
+## Ansaetze
+1. Parametrische Geometrie (three.js, gerundete Quader) – gewaehlt.
+2. Echte GLB-Modelle je Element im selben Viewer – spaeter, Geometriequelle
+   austauschbar.
+3. Branchendienst (pCon/Roomle) – verworfen: Lizenz, Fremdoptik.
+
+## Entschieden
+- three.js als lokale Kopie unter assets/js/vendor/, nur auf der
+  Planer-Seite geladen (ES-Module).
+- Daten: assets/data/planer.js mit Modell "modena": Elemente (Typ, Masse,
+  Armlehne links/rechts, Longchair-Tiefe), Fussvarianten, Rahmen.
+- Zustand im Hash: #modena/<elemente>/<qualitaet>/<farbe>/<rahmen>/<fuss>
+  Elemente als Kuerzel-Liste, z. B. al,o,lr  (Armlehne links, ohne, Longchair rechts).
+- Seite planer.html (de) und en/planer.html; UI-Texte wie in stoffraum.js
+  ueber Tabelle DE->EN.
+- Layout wie "Stoff im Raum": links Ansicht, rechts Steuerung in drei
+  Schritten (Elemente, Bezug, Ausfuehrung), darunter Uebersicht und Buttons.
+
+## Dem Bauenden ueberlassen
+Lichtsetzung, Kissenform, Fussform, Kamerawinkel, Mobile-Details.

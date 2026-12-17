@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sofatrend 3D configurator – Modena</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Configure Modena in the 3D configurator: line up elements, choose a cover from the fabric collection, set the visible wood frame and foot, and send the plan as an enquiry. No prices.">
+<meta name="theme-color" content="#faf7f1">
+<link rel="stylesheet" href="../assets/css/fonts.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/stoffraum.css">
+<link rel="stylesheet" href="../assets/css/planer.css">
+<link rel="modulepreload" href="../assets/js/vendor/three.min.js">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap site-header__bar">
+    <a class="brand" href="https://timkleinegesse.github.io/mywebsite/" aria-label="sofatrend Website">
+      <img src="../assets/img/logo.png" alt="sofatrend" width="379" height="99">
+    </a>
+    <nav class="nav" aria-label="Navigation">
+      <a class="nav__link" href="https://timkleinegesse.github.io/mywebsite/en/modell-modena.html">Modena</a>
+      <a class="nav__lang" data-lang-switch href="../" hreflang="de" lang="de" aria-label="Deutsche Fassung">DE</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="section section--tight">
+    <div class="wrap">
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Models · Modena</span>
+          <h1 class="page-title">3D configurator</h1>
+        </div>
+        <p class="lede">
+          Assemble Modena from its elements, rotate it in 3D and view it in any
+          fabric of the collection. Share the finished plan as a link or send it
+          as an enquiry – without prices, through your usual contact.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--flush-top">
+    <div class="wrap">
+      <div id="planer"></div>
+      <noscript>
+        <p class="callout">JavaScript is required for the configurator.</p>
+      </noscript>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-bottom">
+    <span>© <span id="year">2026</span> sofatrend · SOFA TREND s.r.o., Topoľčany</span>
+    <ul>
+      <li><a href="https://timkleinegesse.github.io/mywebsite/en/impressum.html">Legal notice</a></li>
+      <li><a href="https://timkleinegesse.github.io/mywebsite/en/datenschutz.html">Privacy</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="../assets/data/stoffe.js"></script>
+<script src="../assets/data/planer.js"></script>
+<script type="module" src="../assets/js/planer.js"></script>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
