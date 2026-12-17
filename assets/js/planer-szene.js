@@ -218,7 +218,7 @@ export function erzeugeSzene(container, opts = {}) {
       loader.load(url, tex => {
         tex.image = egalisieren(tex.image);
         tex.needsUpdate = true;
-        tex.wrapS = tex.wrapT = T.RepeatWrapping;
+        tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping;   /* Kachelnaht unsichtbar */
         tex.colorSpace = T.SRGBColorSpace;
         tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         texturen.set(url, tex);
@@ -236,7 +236,7 @@ export function erzeugeSzene(container, opts = {}) {
       t.repeat.set(Math.max(1, breiteCm / MUSTER_CM), Math.max(1, hoeheCm / MUSTER_CM));
       m.map = t;
       m.bumpMap = t;
-      m.bumpScale = 0.0025;
+      m.bumpScale = 0.0015;
     } else {
       m.color.set(0xb9b1a6);
     }
