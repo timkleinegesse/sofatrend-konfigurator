@@ -8,6 +8,7 @@ Anfrage an sofatrend. Keine Preise, kein Login. Pilot: **Modena**.
 Getrenntes Projekt neben der Website (`timkleinegesse/mywebsite`); die
 Anfrage führt auf deren Kontaktformular (Anliegen „Planungsanfrage").
 Projektordner in OneDrive: `02 Arbeit/Sofatrend/Konfigurator`.
+Live (GitHub Pages, Branch main, Wurzel): https://timkleinegesse.github.io/sofatrend-konfigurator/
 
 ## Starten
 
