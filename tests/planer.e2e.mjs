@@ -37,46 +37,48 @@ try {
   check(await page.locator('#planer canvas').count() === 1, 'Canvas vorhanden');
   check(await page.locator('.kf-step.is-active').innerText() !== '', 'Schritt-Reiter aktiv');
   check(await page.locator('.pl-row__item').count() === 3, 'Standardplanung hat 3 Elemente');
-  check((await page.locator('.kf-bar__mass').innerText()) === '350 × 160 cm', 'Leiste zeigt Gesamtmass 350 x 160');
+  check((await page.locator('.kf-bar__mass').innerText()) === '350 × 160 × 77 cm', 'Leiste zeigt Gesamtmass 350 x 160 x 77');
 
   await page.locator('.kf-tile').nth(6).click();  // Mittelelement (nach 6 Armlehnelementen)
   check(await page.locator('.pl-row__item').count() === 4, 'Element hinzugefuegt');
-  check(await page.evaluate(() => location.hash) === '#modena/al1,m,lr1,m/rebel/onyx-169/rahmen/gleiter', 'Hash nach Hinzufuegen');
+  check(await page.evaluate(() => location.hash) === '#modena/al1,m,lr1,m/rebel/onyx-169', 'Hash nach Hinzufuegen');
   check((await page.locator('.pl-hinweis').textContent()).includes('Longchair'), 'Hinweis Longchair nicht am Ende');
   await page.locator('.pl-row__item').nth(3).locator('.pl-row__btn--x').click();
 
   await page.locator('.kf-switch').click();
   await page.waitForTimeout(400);
-  check(await page.locator('.pl-label').count() >= 2, 'Abmessungen eingeblendet (' + await page.locator('.pl-label').count() + ' Labels)');
+  check(await page.locator('.pl-label').count() >= 3, 'Abmessungen eingeblendet (' + await page.locator('.pl-label').count() + ' Labels)');
+  check((await page.locator('.pl-label').allInnerTexts()).includes('77 cm'), 'Masslinie Hoehe 77 cm');
   if (shots) await page.screenshot({ path: shots + '/konfigurator-elemente.png' });
 
   await page.locator('.kf-weiter').first().click();
   check(await page.locator('.kf-step.is-active').getAttribute('data-step') === 'bezug', 'Weiter fuehrt zu Schritt 2');
   await page.locator('.kf-card', { hasText: 'GLORY' }).click();
   await page.locator('.sr-swatch[aria-label="Thyme 206"]').click();
-  await page.locator('.kf-weiter').nth(1).click();
-  await page.locator('.kf-card', { hasText: 'Ohne Rahmen' }).click();
   await page.waitForTimeout(600);
-  check(await page.evaluate(() => location.hash) === '#modena/al1,m,lr1/glory/thyme-206/ohne/gleiter', 'Hash nach Stoff/Rahmen');
-  if (shots) await page.screenshot({ path: shots + '/konfigurator-ausfuehrung.png' });
+  check(await page.evaluate(() => location.hash) === '#modena/al1,m,lr1/glory/thyme-206', 'Hash nach Stoff');
+  check(await page.locator('.kf-step').count() === 3, 'Drei Schritte (keine Ausfuehrung mehr)');
+  if (shots) await page.screenshot({ path: shots + '/konfigurator-bezug.png' });
 
-  await page.locator('.kf-weiter').nth(2).click();
-  check((await page.locator('.kf-plan .sr-info__name').innerText()).includes('350 × 160 cm'), 'Uebersicht zeigt Gesamtmass');
+  await page.locator('.kf-weiter').nth(1).click();
+  check(await page.locator('.kf-step.is-active').getAttribute('data-step') === 'uebersicht', 'Weiter fuehrt zur Uebersicht');
+  check((await page.locator('.kf-plan .sr-info__name').innerText()).includes('350 × 160 × 77 cm'), 'Uebersicht zeigt Gesamtmass mit Hoehe');
+  check((await page.locator('.kf-plan').innerText()).includes('Metallfuß schwarz'), 'Uebersicht nennt den Metallfuss');
   check(await page.locator('.kf-aktionen .kf-bar__btn', { hasText: 'Konfiguration teilen' }).count() === 1, 'Teilen-Button steht in der Uebersicht');
   check(await page.locator('.kf-bar .kf-bar__btn').count() === 0, 'Leiste enthaelt nur Mass und Anfrage');
   const href = await page.locator('.kf-bar__cta').getAttribute('href');
   check(href.startsWith('https://timkleinegesse.github.io/mywebsite/kontakt.html?anliegen=planung&nachricht='), 'Anfrage geht an das Kontaktformular der Website');
   const nachricht = decodeURIComponent(href.split('nachricht=')[1]);
-  check(nachricht.includes('GLORY · Thyme 206') && nachricht.includes('350 × 160 cm'), 'Nachricht enthaelt Bezug und Mass');
-  check(await page.evaluate(k => localStorage.getItem(k), 'sofatrend-konfigurator-letzte') === 'modena/al1,m,lr1/glory/thyme-206/ohne/gleiter', 'Letzte Konfiguration gespeichert');
+  check(nachricht.includes('GLORY · Thyme 206') && nachricht.includes('350 × 160 × 77 cm'), 'Nachricht enthaelt Bezug und Mass');
+  check(await page.evaluate(k => localStorage.getItem(k), 'sofatrend-konfigurator-letzte') === 'modena/al1,m,lr1/glory/thyme-206', 'Letzte Konfiguration gespeichert');
 
   /* Startseite bietet Fortsetzen an */
   await page.goto(BASE + 'index.html', { waitUntil: 'networkidle' });
   check(await page.locator('#fortsetzen').isVisible(), 'Fortsetzen-Hinweis nach Konfiguration sichtbar');
-  check((await page.locator('#fortsetzen a').getAttribute('href')).endsWith('#modena/al1,m,lr1/glory/thyme-206/ohne/gleiter'), 'Fortsetzen-Link traegt letzten Zustand');
+  check((await page.locator('#fortsetzen a').getAttribute('href')).endsWith('#modena/al1,m,lr1/glory/thyme-206'), 'Fortsetzen-Link traegt letzten Zustand');
 
   /* Leere Planung */
-  await page.goto(BASE + 'konfigurator.html#modena//rebel/onyx-169/rahmen/gleiter', { waitUntil: 'networkidle' });
+  await page.goto(BASE + 'konfigurator.html#modena//rebel/onyx-169', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   check(await page.locator('.pl-row__leer').count() === 1, 'Leere Reihe zeigt Hinweis');
   check(await page.locator('.kf-bar__cta').getAttribute('aria-disabled') === 'true', 'Anfrage inaktiv bei leerer Planung');

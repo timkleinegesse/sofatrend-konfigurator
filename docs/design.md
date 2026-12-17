@@ -8,7 +8,7 @@ weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
 
 ## Ziele / Nicht-Ziele
 - Ziel: 3D-Ansicht (drehen, zoomen, feste Blickwinkel), Elemente anreihen,
-  Stoff aus der bestehenden Kollektion als Textur, Sichtholzrahmen an/aus,
+  Stoff aus der bestehenden Kollektion als Textur, fester kleiner Metallfuss,
   Planungsuebersicht, Link teilen (Zustand in der URL), Anfrage ueber das
   bestehende Kontaktformular, englische Fassung.
 - Nicht-Ziel: Preise, Warenkorb, fotorealistische Renderings, Raumplanung
@@ -31,7 +31,7 @@ weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
    Raumumgebung (RoomEnvironment) als Fuelllicht. Stossseiten zwischen
    Elementen sind flach (nur 0,4 cm Fase, keine Woelbung), damit die
    Garnitur geschlossen wirkt; Rundung nur an freien Enden und Armlehnen.
-   Rueckenkoerper so stark wie die Armlehne (28 cm, Werksangabe: gleich
+   Rueckenkoerper so stark wie die Armlehne (30 cm, Werksangabe: gleich
    stark, etwas breiter als in den Renders geschaetzt), durchgehend vom Boden bis zur Oberkante
    (Rueckseite eine Flaeche wie im Render), vorn 2,4 cm gewoelbt; der
    Sitzkoerper laeuft darunter hinein.
@@ -41,8 +41,10 @@ weil das Modell kantig ist und sich parametrisch glaubwuerdig darstellen laesst.
 - three.js als lokale Kopie unter assets/js/vendor/, nur auf der
   Planer-Seite geladen (ES-Module).
 - Daten: assets/data/planer.js mit Modell "modena": Elemente (Typ, Masse,
-  Armlehne links/rechts, Longchair-Tiefe), Fussvarianten, Rahmen.
-- Zustand im Hash: #modena/<elemente>/<qualitaet>/<farbe>/<rahmen>/<fuss>
+  Armlehne links/rechts, Longchair-Tiefe), ein fester Fuss (laut Werk kein
+  Sichtholzrahmen, nur der kleine Metallfuss).
+- Zustand im Hash: #modena/<elemente>/<qualitaet>/<farbe> (aeltere Links mit
+  /<rahmen>/<fuss> am Ende werden weiter gelesen)
   Elemente als Kuerzel-Liste, z. B. al1,m,lr1 (Armlehne links S, Mittelelement,
   Longchair rechts S). Alte Kuerzel al, ar, o, lr werden umgeschrieben.
 - Seite planer.html (de) und en/planer.html; UI-Texte wie in stoffraum.js

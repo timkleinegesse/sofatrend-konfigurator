@@ -85,7 +85,7 @@
 
 /* Panel */
 .kf-panel { background: var(--paper); }
-.kf-steps { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+.kf-steps { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
 .kf-step {
   display: flex; align-items: center; justify-content: center; gap: .4rem;
   padding: .9rem .4rem; background: var(--sand); border: 0; border-right: 1px solid var(--line);

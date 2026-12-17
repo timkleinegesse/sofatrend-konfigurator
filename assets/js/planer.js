@@ -3,10 +3,10 @@
    Ziel-Element: <div id="planer"></div>. Zustand im Hash (siehe planer-modell.js).
    Braucht window.SOFATREND_STOFFE (stoffe.js) und window.SOFATREND_PLANER (planer.js).
    Aufbau: links 3D-Ansicht mit Werkzeugleiste, rechts Panel mit Schritten
-   (Elemente, Bezug, Ausfuehrung, Uebersicht), unten feste Leiste.
+   (Elemente, Bezug, Uebersicht), unten feste Leiste.
    ========================================================================== */
 
-import { parseHash, serialisiere, anordnung, stoffBild, stoffZuZustand, farbSlug, qSlug }
+import { parseHash, serialisiere, anordnung, massText, stoffBild, stoffZuZustand, farbSlug, qSlug }
   from './planer-modell.js';
 import { erzeugeSzene } from './planer-szene.js';
 
@@ -18,9 +18,7 @@ const EN = {
   'Noch keine Elemente. Fügen Sie oben Elemente hinzu.': 'No elements yet. Add elements above.',
   'Nach links': 'Move left', 'Nach rechts': 'Move right', 'Entfernen': 'Remove',
   'Bezug': 'Cover', 'Qualität': 'Quality', 'Farbe': 'Colour', ' Farben': ' colours',
-  'Ausführung': 'Finish', 'Sichtholzrahmen': 'Visible wood frame', 'Ohne Rahmen': 'Without frame',
-  'Umlaufende Sockelkante in Holz': 'Wooden plinth edge all round', 'Bezug bis zum Boden': 'Cover down to the floor',
-  'Fuß': 'Foot', 'Blick': 'View', 'Perspektive': 'Perspective', 'Front': 'Front', 'Draufsicht': 'Top view', 'Nahansicht': 'Close-up',
+  'Blick': 'View', 'Perspektive': 'Perspective', 'Front': 'Front', 'Draufsicht': 'Top view', 'Nahansicht': 'Close-up',
   'Stoff in Nahaufnahme': 'Fabric close-up', 'Musterfoto, Ausschnitt ca. 18 cm': 'Sample photo, section approx. 18 cm',
   'Abmessungen': 'Dimensions', 'Übersicht': 'Summary', 'Weiter': 'Next', 'Zurück': 'Back',
   'Gesamtmaß': 'Overall size', 'Hinweis': 'Note', 'Planung anfragen': 'Request this plan',
@@ -39,9 +37,9 @@ const EN = {
   'Offener Abschluss rechts S': 'Open end right S', 'Offener Abschluss rechts L': 'Open end right L',
   'Longchair links S': 'Longchair left S', 'Longchair links L': 'Longchair left L',
   'Longchair rechts S': 'Longchair right S', 'Longchair rechts L': 'Longchair right L',
-  'Gleiter schwarz': 'Black glides', 'Metallfuß schwarz': 'Black metal foot',
+  'Metallfuß schwarz': 'Black metal foot', 'Fuß:': 'Foot:', 'Breite × Tiefe × Höhe': 'width × depth × height',
   'Planungsanfrage': 'Planning request', 'Gesamtmaß ca.': 'Overall size approx.', 'Link': 'Link',
-  'Ausführung:': 'Finish:', 'Bezug:': 'Cover:', 'Elemente:': 'Elements:',
+  'Bezug:': 'Cover:', 'Elemente:': 'Elements:', 'Maß:': 'Size:',
   'Ihre Planung wird mit allen Angaben an das Kontaktformular übergeben. Dort ergänzen Sie Firma und Ansprechpartner.':
     'Your plan is handed over to the contact form with all details. Add company and contact person there.',
   'Ribcord (Cordstoff)': 'Ribcord (corduroy)', 'Bouclé': 'Bouclé', 'Feinbouclé': 'Fine bouclé',
@@ -77,7 +75,7 @@ function button(cls, text, label) {
 function titel(text) { return el('h2', 'kf-title', text); }
 function sub(text) { return el('h3', 'kf-sub', text); }
 
-const SCHRITTE = [['elemente', 'Elemente'], ['bezug', 'Bezug'], ['ausfuehrung', 'Ausführung'], ['uebersicht', 'Übersicht']];
+const SCHRITTE = [['elemente', 'Elemente'], ['bezug', 'Bezug'], ['uebersicht', 'Übersicht']];
 
 export function init() {
   const root = document.getElementById('planer');
@@ -228,42 +226,9 @@ export function init() {
   const stoffBildText = el('figcaption', 'kf-stoffbild__text');
   stoffFigur.append(stoffBildGross, stoffBildText);
   pB.appendChild(stoffFigur);
-  pB.appendChild(navZeile('elemente', 'ausfuehrung'));
+  pB.appendChild(navZeile('elemente', 'uebersicht'));
 
-  /* Schritt 3: Ausfuehrung */
-  const pA = seiten.ausfuehrung;
-  pA.appendChild(titel(T('Ausführung')));
-  pA.appendChild(sub(T('Sichtholzrahmen')));
-  const rahmenGrid = el('div', 'kf-cards');
-  const rahmenBtns = [[true, 'Sichtholzrahmen', 'Umlaufende Sockelkante in Holz'], [false, 'Ohne Rahmen', 'Bezug bis zum Boden']].map(([v, n, d]) => {
-    const b = button('kf-card');
-    const dot = el('span', 'kf-card__dot');
-    dot.style.background = v ? modell().rahmen.farbe : '#b9b1a6';
-    const txt = el('span', 'kf-card__text');
-    txt.append(el('strong', null, T(n)), el('span', 'kf-card__meta', T(d)));
-    b.append(dot, txt);
-    b.addEventListener('click', () => { z.rahmen = v; render(true); });
-    rahmenGrid.appendChild(b);
-    return b;
-  });
-  pA.appendChild(rahmenGrid);
-  pA.appendChild(sub(T('Fuß')));
-  const fussGrid = el('div', 'kf-cards');
-  const fussBtns = modell().fuesse.map(f => {
-    const b = button('kf-card');
-    const dot = el('span', 'kf-card__dot');
-    dot.style.background = f.farbe;
-    const txt = el('span', 'kf-card__text');
-    txt.append(el('strong', null, T(f.name)), el('span', 'kf-card__meta', f.hoehe + ' cm'));
-    b.append(dot, txt);
-    b.addEventListener('click', () => { z.fuss = f.slug; render(true); });
-    fussGrid.appendChild(b);
-    return b;
-  });
-  pA.appendChild(fussGrid);
-  pA.appendChild(navZeile('bezug', 'uebersicht'));
-
-  /* Schritt 4: Uebersicht */
+  /* Schritt 3: Uebersicht */
   const pU = seiten.uebersicht;
   pU.appendChild(titel(T('Übersicht')));
   const planText = el('div', 'pl-plan kf-plan');
@@ -278,7 +243,7 @@ export function init() {
   kopiertStatus.setAttribute('aria-live', 'polite');
   aktionen.append(teilen, neu, kopiertStatus);
   pU.appendChild(aktionen);
-  pU.appendChild(navZeile('ausfuehrung', null));
+  pU.appendChild(navZeile('bezug', null));
 
   /* ------------------------------------------------------- Fussleiste */
   const bar = el('div', 'kf-bar');
@@ -334,15 +299,14 @@ export function init() {
   /* ------------------------------------------------------------ Render */
   function planungsText(a, stoff, farbe) {
     const m = modell();
-    const fuss = m.fuesse.find(f => f.slug === z.fuss) || m.fuesse[0];
     const zaehl = {};
     z.elemente.forEach(k => { zaehl[k] = (zaehl[k] || 0) + 1; });
     const liste = Object.keys(zaehl).map(k => zaehl[k] + ' × ' + T(m.elemente[k].name));
     return {
       liste,
-      mass: a.gesamtBreite ? a.gesamtBreite + ' × ' + a.gesamtTiefe + ' cm' : '',
+      mass: massText(a),
       bezug: stoff.name + ' · ' + farbe,
-      ausfuehrung: (z.rahmen ? T('Sichtholzrahmen') : T('Ohne Rahmen')) + ', ' + T(fuss.name)
+      fuss: T(m.fuss.name)
     };
   }
 
@@ -391,11 +355,6 @@ export function init() {
     stoffBildGross.src = ASSETS + stoffBild(stoff, farbe, true);
     stoffBildText.textContent = T('Stoff in Nahaufnahme') + ' · ' + stoff.name + ' ' + farbe + ' · ' + T('Musterfoto, Ausschnitt ca. 18 cm');
 
-    /* Ausfuehrung */
-    rahmenBtns[0].setAttribute('aria-pressed', String(z.rahmen));
-    rahmenBtns[1].setAttribute('aria-pressed', String(!z.rahmen));
-    fussBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(m.fuesse[i].slug === z.fuss)));
-
     /* Uebersicht + Leiste */
     const p = planungsText(a, stoff, farbe);
     planText.textContent = '';
@@ -404,7 +363,8 @@ export function init() {
     const zeile = (k, v) => { dl.append(el('dt', null, k), el('dd', null, v)); };
     zeile(T('Elemente:'), p.liste.length ? p.liste.join(', ') : T('Keine Elemente'));
     zeile(T('Bezug:'), p.bezug);
-    zeile(T('Ausführung:'), p.ausfuehrung);
+    zeile(T('Fuß:'), p.fuss);
+    if (p.mass) zeile(T('Maß:'), p.mass + ' (' + T('Breite × Tiefe × Höhe') + ')');
     planText.appendChild(dl);
     if (a.hinweise.length) planText.appendChild(el('p', 'pl-hinweis', T('Hinweis') + ': ' + a.hinweise.map(T).join(' ')));
 
@@ -418,9 +378,9 @@ export function init() {
     const nachricht = [
       T('Planungsanfrage') + ' ' + m.name,
       T('Elemente:') + ' ' + (p.liste.length ? p.liste.join(', ') : T('Keine Elemente')),
-      p.mass ? T('Gesamtmaß ca.') + ' ' + p.mass : '',
+      p.mass ? T('Gesamtmaß ca.') + ' ' + p.mass + ' (' + T('Breite × Tiefe × Höhe') + ')' : '',
       T('Bezug:') + ' ' + p.bezug,
-      T('Ausführung:') + ' ' + p.ausfuehrung,
+      T('Fuß:') + ' ' + p.fuss,
       T('Link') + ': ' + seite
     ].filter(Boolean).join('\n');
     anfrage.href = KONTAKT_URL + '?anliegen=planung&nachricht=' + encodeURIComponent(nachricht);

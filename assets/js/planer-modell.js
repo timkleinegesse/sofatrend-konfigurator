@@ -1,9 +1,10 @@
 /* ==========================================================================
    sofatrend - Planer: reine Logik ohne DOM.
    Zustand <-> Hash, Anordnung der Elemente, Stoffbild-Pfade.
-   Hash: modell/el,el,el/qualitaet/farbe/rahmen|ohne/fuss
-   z. B. modena/al1,m,lr1/rebel/onyx-169/rahmen/gleiter
-   Alte Kuerzel (al, ar, o, lr) werden ueber modell.aliase umgeschrieben.
+   Hash: modell/el,el,el/qualitaet/farbe
+   z. B. modena/al1,m,lr1/rebel/onyx-169
+   Alte Kuerzel (al, ar, o, lr) werden ueber modell.aliase umgeschrieben; die
+   frueheren Teile Rahmen/Fuss (.../ohne/gleiter) werden ignoriert.
    ========================================================================== */
 
 export function farbSlug(name) {
@@ -24,9 +25,7 @@ export function standardZustand(daten, stoffe, modellSlug) {
     modell: slug,
     elemente: modell.standard.slice(),
     qualitaet: qSlug(stoff),
-    farbe: farbSlug(stoff.farben[0]),
-    rahmen: true,
-    fuss: modell.fuesse[0].slug
+    farbe: farbSlug(stoff.farben[0])
   };
 }
 
@@ -49,14 +48,11 @@ export function parseHash(hash, daten, stoffe) {
     const farbe = stoff.farben.find(f => farbSlug(f) === teile[3]);
     z.farbe = farbSlug(farbe || stoff.farben[0]);
   }
-  if (teile[4] === 'ohne') z.rahmen = false;
-  if (modell.fuesse.some(f => f.slug === teile[5])) z.fuss = teile[5];
   return z;
 }
 
 export function serialisiere(z) {
-  return [z.modell, z.elemente.join(','), z.qualitaet, z.farbe,
-          z.rahmen ? 'rahmen' : 'ohne', z.fuss].join('/');
+  return [z.modell, z.elemente.join(','), z.qualitaet, z.farbe].join('/');
 }
 
 /* Stoff und Farbe (Originalnamen) zu einem Zustand */
@@ -66,21 +62,29 @@ export function stoffZuZustand(z, stoffe) {
   return { stoff, farbe };
 }
 
-/* Elemente von links nach rechts, x = linke Kante in cm, Ursprung links. */
+/* Elemente von links nach rechts, x = linke Kante in cm, Ursprung links.
+   gesamtHoehe = Oberkante Ruecken/Armlehne ueber dem Boden inkl. Fuss. */
 export function anordnung(z, daten) {
   const modell = daten[z.modell];
   const teile = [];
   const hinweise = [];
   let x = 0;
   let gesamtTiefe = 0;
+  let gesamtHoehe = 0;
   const n = z.elemente.length;
   z.elemente.forEach((k, i) => {
     const e = modell.elemente[k];
     teile.push({ kuerzel: k, x, breite: e.breite, tiefe: e.tiefe, element: e });
     x += e.breite;
     gesamtTiefe = Math.max(gesamtTiefe, e.tiefe);
+    gesamtHoehe = Math.max(gesamtHoehe, e.hoehe + modell.fuss.hoehe);
     if (e.ende === 'links' && i !== 0) hinweise.push(e.name + ' gehört an das linke Ende.');
     if (e.ende === 'rechts' && i !== n - 1) hinweise.push(e.name + ' gehört an das rechte Ende.');
   });
-  return { teile, gesamtBreite: x, gesamtTiefe, hinweise: [...new Set(hinweise)] };
+  return { teile, gesamtBreite: x, gesamtTiefe, gesamtHoehe, hinweise: [...new Set(hinweise)] };
+}
+
+/* "350 × 160 × 77 cm" (Breite × Tiefe × Hoehe), leer ohne Elemente */
+export function massText(a) {
+  return a.gesamtBreite ? a.gesamtBreite + ' × ' + a.gesamtTiefe + ' × ' + a.gesamtHoehe + ' cm' : '';
 }

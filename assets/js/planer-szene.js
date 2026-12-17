@@ -164,7 +164,7 @@ export function erzeugeSzene(container, opts = {}) {
   }
   function masseBauen(anordnung) {
     masseLeeren();
-    const b = anordnung.gesamtBreite, t = anordnung.gesamtTiefe;
+    const b = anordnung.gesamtBreite, t = anordnung.gesamtTiefe, h = anordnung.gesamtHoehe || 0;
     if (!b) return;
     const y = 0.012, nah = 0.09, fern = 0.3;
     const x0 = -b / 2 * S, x1 = b / 2 * S, z0 = -t / 2 * S, z1 = t / 2 * S;
@@ -184,6 +184,23 @@ export function erzeugeSzene(container, opts = {}) {
     /* Gesamttiefe rechts */
     massLinie(new T.Vector3(x1 + nah * 1.6, y, z0), new T.Vector3(x1 + nah * 1.6, y, z1));
     massLabel(t + ' cm', new T.Vector3(x1 + nah * 1.6, y, 0));
+    /* Gesamthoehe: senkrecht an der rechten vorderen Ecke */
+    if (h) {
+      const hx = x1 + nah * 1.6, hz = z1 + nah;
+      massLinieSenkrecht(new T.Vector3(hx, 0, hz), h * S);
+      massLabel(h + ' cm', new T.Vector3(hx, h * S / 2, hz));
+    }
+  }
+  function massLinieSenkrecht(a, laenge) {
+    const m = new T.Mesh(new T.BoxGeometry(0.006, laenge, 0.006), massMat);
+    m.position.copy(a); m.position.y += laenge / 2;
+    masse.add(m);
+    [0, laenge].forEach(dy => {
+      const e = new T.Mesh(new T.BoxGeometry(0.09, 0.006, 0.006), massMat);
+      e.position.copy(a); e.position.y += dy;
+      e.rotation.y = -Math.PI / 4;
+      masse.add(e);
+    });
   }
   function setzeMasse(an) {
     masse.visible = !!an;
@@ -266,11 +283,10 @@ export function erzeugeSzene(container, opts = {}) {
     return modelle.get(key);
   }
 
-  /* Element aus GLB: Stoff auf die Polsterkoerper, Keder etwas dunkler, Fuesse und Rahmen parametrisch */
+  /* Element aus GLB: Stoff auf die Polsterkoerper, Keder etwas dunkler, Fuesse parametrisch */
   function baueElementGlb(vorlage, e, z, modell, tex) {
     const g = baueUnterbau(e, z, modell);
-    const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
-    const unten = fuss.hoehe + (z.rahmen ? modell.rahmen.hoehe : 0);
+    const unten = modell.fuss.hoehe;
     /* Keder ohne Muster in der Mittelfarbe des Stoffs, etwas heller (faengt Licht) */
     const kederMat = stoffMaterial(tex, 100, 100);
     kederMat.map = null;
@@ -359,19 +375,17 @@ export function erzeugeSzene(container, opts = {}) {
      unter der Oberkante, darauf hinten eine niedrige, duenne Rueckenplatte,
      seitlich eine dicke Armlehne in Rueckenhoehe bis zum Boden. Beim
      Longchair reicht die Armlehne nur ueber die normale Tiefe. */
-  /* Fuesse und optionaler Sichtholzrahmen (fuer GLB- und parametrische Koerper gleich) */
+  /* Fuesse: kleine schwarze Metallfuesse (fuer GLB- und parametrische Koerper gleich) */
   function baueUnterbau(e, z, modell) {
     const g = new T.Group();
-    const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
+    const fuss = modell.fuss;
     const fh = fuss.hoehe;
-    const rh = z.rahmen ? modell.rahmen.hoehe : 0;
     const armL = e.arm === 'links' ? e.armBreite : 0;
     const armR = e.arm === 'rechts' ? e.armBreite : 0;
     const mit = (mesh, x, y, zz) => { mesh.position.set(x * S, y * S, zz * S); g.add(mesh); return mesh; };
 
-    /* Fuesse: schwarze Gleiter an den Ecken */
-    const fussMat = new T.MeshStandardMaterial({ color: fuss.farbe, roughness: 0.5, metalness: fuss.form === 'zylinder' ? 0.6 : 0.1 });
-    const fr = fuss.form === 'zylinder' ? 2.2 : 3;
+    const fussMat = new T.MeshStandardMaterial({ color: fuss.farbe, roughness: 0.45, metalness: 0.6 });
+    const fr = 2.2;
     /* hinten unter den Aussenecken, vorne unter dem Sitzblock (beim Longchair endet die Armlehne vorher) */
     const armT = e.armTiefe || e.tiefe;
     const vorneL = armL && armT < e.tiefe ? armL + FUSS_RAND : FUSS_RAND;
@@ -383,22 +397,14 @@ export function erzeugeSzene(container, opts = {}) {
       f.castShadow = true;
       mit(f, fx, fh / 2, fz);
     });
-
-    /* Sichtholzrahmen (Sockel) */
-    if (rh) {
-      const holz = new T.MeshStandardMaterial({ color: modell.rahmen.farbe, roughness: 0.55, metalness: 0 });
-      mit(quader(e.breite, rh, e.tiefe, 0.6, holz), e.breite / 2, fh + rh / 2, e.tiefe / 2);
-    }
     return g;
   }
 
   /* Parametrischer Ersatz, falls kein GLB geladen werden kann */
   function baueElement(e, z, modell, tex) {
     const g = baueUnterbau(e, z, modell);
-    const fuss = modell.fuesse.find(f => f.slug === z.fuss) || modell.fuesse[0];
-    const fh = fuss.hoehe;
-    const rh = z.rahmen ? modell.rahmen.hoehe : 0;
-    const unten = fh + rh;
+    const fh = modell.fuss.hoehe;
+    const unten = fh;
     const sitzOben = fh + e.sitzhoehe;
     const armL = e.arm === 'links' ? e.armBreite : 0;
     const armR = e.arm === 'rechts' ? e.armBreite : 0;

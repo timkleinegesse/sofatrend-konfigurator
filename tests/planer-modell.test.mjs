@@ -7,18 +7,20 @@ await import('../assets/data/planer.js');
 const STOFFE = globalThis.SOFATREND_STOFFE;
 const DATEN = globalThis.SOFATREND_PLANER;
 
-const { parseHash, serialisiere, anordnung, standardZustand, stoffBild, stoffZuZustand } =
+const { parseHash, serialisiere, anordnung, standardZustand, stoffBild, stoffZuZustand, massText } =
   await import('../assets/js/planer-modell.js');
 
 test('Standardplanung ohne Hash', () => {
   const z = parseHash('', DATEN, STOFFE);
   assert.deepEqual(z, { modell: 'modena', elemente: ['al1', 'm', 'lr1'], qualitaet: 'rebel',
-                        farbe: 'onyx-169', rahmen: true, fuss: 'gleiter' });
+                        farbe: 'onyx-169' });
 });
 
 test('Round-Trip parse/serialisiere', () => {
-  const h = 'modena/m,m,ar2/glory/thyme-206/ohne/metall';
+  const h = 'modena/m,m,ar2/glory/thyme-206';
   assert.equal(serialisiere(parseHash('#' + h, DATEN, STOFFE)), h);
+  /* alte Links mit Rahmen/Fuss-Teilen werden ohne diese Teile weitergefuehrt */
+  assert.equal(serialisiere(parseHash('#' + h + '/ohne/metall', DATEN, STOFFE)), h);
 });
 
 test('ungueltige Kuerzel werden verworfen, leere Liste erlaubt', () => {
@@ -48,7 +50,6 @@ test('unbekanntes Modell oder Stoff -> Standard', () => {
   const z2 = parseHash('modena/al1/glory/nixda', DATEN, STOFFE);
   assert.equal(z2.qualitaet, 'glory');
   assert.equal(z2.farbe, 'natural-01');
-  assert.equal(parseHash('modena/al1/rebel/onyx-169/rahmen/holz', DATEN, STOFFE).fuss, 'gleiter');
 });
 
 test('anordnung: x-Positionen, Gesamtmasse', () => {
@@ -56,6 +57,8 @@ test('anordnung: x-Positionen, Gesamtmasse', () => {
   assert.deepEqual(a.teile.map(t => t.x), [0, 125, 225]);
   assert.equal(a.gesamtBreite, 125 + 100 + 125);
   assert.equal(a.gesamtTiefe, 160);
+  assert.equal(a.gesamtHoehe, 74 + DATEN.modena.fuss.hoehe);
+  assert.equal(massText(a), '350 × 160 × ' + (74 + DATEN.modena.fuss.hoehe) + ' cm');
   assert.deepEqual(a.hinweise, []);
 });
 
@@ -63,6 +66,8 @@ test('anordnung: leere Liste', () => {
   const a = anordnung({ modell: 'modena', elemente: [] }, DATEN);
   assert.equal(a.gesamtBreite, 0);
   assert.equal(a.gesamtTiefe, 0);
+  assert.equal(a.gesamtHoehe, 0);
+  assert.equal(massText(a), '');
   assert.deepEqual(a.teile, []);
 });
 

@@ -1,5 +1,5 @@
 /* Startseite: Vorlagen rendern, letzte Konfiguration anbieten */
-import { parseHash, anordnung, stoffZuZustand } from './planer-modell.js';
+import { parseHash, anordnung, stoffZuZustand, massText } from './planer-modell.js';
 const SPEICHER_SCHLUESSEL = 'sofatrend-konfigurator-letzte';
 const EN_AKTIV = document.documentElement.lang === 'en';
 const STOFFE = window.SOFATREND_STOFFE || [];
@@ -10,7 +10,7 @@ function beschreibung(hash) {
   const z = parseHash(hash, DATEN, STOFFE);
   const a = anordnung(z, DATEN);
   const { stoff, farbe } = stoffZuZustand(z, STOFFE);
-  return { z, mass: a.gesamtBreite ? a.gesamtBreite + ' × ' + a.gesamtTiefe + ' cm' : '', bezug: stoff.name + ' · ' + farbe, n: z.elemente.length };
+  return { z, mass: massText(a), bezug: stoff.name + ' · ' + farbe, n: z.elemente.length };
 }
 
 const grid = document.getElementById('vorlagen');
