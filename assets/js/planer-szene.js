@@ -184,9 +184,9 @@ export function erzeugeSzene(container, opts = {}) {
     /* Gesamttiefe rechts */
     massLinie(new T.Vector3(x1 + nah * 1.6, y, z0), new T.Vector3(x1 + nah * 1.6, y, z1));
     massLabel(t + ' cm', new T.Vector3(x1 + nah * 1.6, y, 0));
-    /* Gesamthoehe: senkrecht an der rechten vorderen Ecke */
+    /* Gesamthoehe: senkrecht links neben dem Moebel, an der vorderen Ecke */
     if (h) {
-      const hx = x1 + nah * 1.6, hz = z1 + nah;
+      const hx = x0 - nah * 1.2, hz = z1 + nah;
       massLinieSenkrecht(new T.Vector3(hx, 0, hz), h * S);
       massLabel(h + ' cm', new T.Vector3(hx, h * S / 2, hz));
     }
