@@ -361,7 +361,8 @@ export function erzeugeSzene(container, opts = {}) {
   function blick(name, sanft) {
     /* Abstand nach Breite und Tiefe der Reihe, damit auch tiefe Ecken ins Bild passen */
     const b = letzte ? Math.max(letzte.anordnung.gesamtBreite, letzte.anordnung.gesamtTiefe * 1.6) * S : 3;
-    const d = Math.max(3.4, b * 1.25 + 1.6);
+    /* schmale Bilder (Tablet, Hochformat) brauchen mehr Abstand */
+    const d = Math.max(3.4, b * 1.25 + 1.6) * abstandsFaktor();
     const ziel = controls.target;
     let p;
     if (name === 'front') p = new T.Vector3(0, 0.9, d);
@@ -405,12 +406,22 @@ export function erzeugeSzene(container, opts = {}) {
   controls.addEventListener('change', anfordern);
   controls.addEventListener('start', anfordern);
 
+  /* Abstandsfaktor fuer schmale Bilder; bei Drehung des Geraets wird der Abstand
+     nachgezogen, ohne den gewaehlten Blickwinkel zu verlieren */
+  const abstandsFaktor = () => Math.max(1, (4 / 3) / camera.aspect);
+  let letzterFaktor = 1;
   function groesse() {
     const w = container.clientWidth || 800;
     const h = container.clientHeight || Math.round(w * 0.75);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    const f = abstandsFaktor();
+    if (Math.abs(f - letzterFaktor) > 0.01) {
+      camera.position.sub(controls.target).multiplyScalar(f / letzterFaktor).add(controls.target);
+      controls.update();
+    }
+    letzterFaktor = f;
     anfordern();
   }
   const ro = new ResizeObserver(groesse);
