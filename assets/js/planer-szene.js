@@ -242,6 +242,53 @@ export function erzeugeSzene(container, opts = {}) {
     return mesh;
   }
 
+  /* Polsterkoerper: gerundeter Quader, dessen Flaechen sich wie ein gefuelltes
+     Kissen nach aussen woelben (woelbung in cm, Kanten bleiben an Ort). */
+  function polster(b, h, t, radius, woelbung, mat) {
+    const g = new T.RoundedBoxGeometry(b * S, h * S, t * S, 6, Math.min(radius, b / 2, h / 2, t / 2) * S);
+    const p = g.attributes.position, n = g.attributes.normal;
+    const halb = [b * S / 2, h * S / 2, t * S / 2];
+    for (let i = 0; i < p.count; i++) {
+      const c = [p.getX(i) / halb[0], p.getY(i) / halb[1], p.getZ(i) / halb[2]];
+      const nn = [n.getX(i), n.getY(i), n.getZ(i)];
+      let k = 0;
+      for (let j = 1; j < 3; j++) if (Math.abs(nn[j]) > Math.abs(nn[k])) k = j;
+      let d = woelbung * S;
+      for (let j = 0; j < 3; j++) if (j !== k) d *= Math.max(0, 1 - Math.pow(Math.abs(c[j]), 2.5));
+      p.setXYZ(i, p.getX(i) + nn[0] * d, p.getY(i) + nn[1] * d, p.getZ(i) + nn[2] * d);
+    }
+    glaetten(g);
+    const mesh = new T.Mesh(g, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  /* Normalen ueber zusammenfallende Punkte mitteln (Geometrie ist nicht indiziert) */
+  function glaetten(g) {
+    const p = g.attributes.position, n = g.attributes.normal;
+    const summe = new Map(), schluessel = new Array(p.count);
+    const key = i => Math.round(p.getX(i) * 1e4) + ',' + Math.round(p.getY(i) * 1e4) + ',' + Math.round(p.getZ(i) * 1e4);
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), cb = new T.Vector3(), ab = new T.Vector3();
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+      cb.subVectors(c, b); ab.subVectors(a, b); cb.cross(ab);
+      for (let j = 0; j < 3; j++) {
+        const k = key(i + j);
+        schluessel[i + j] = k;
+        const s = summe.get(k) || new T.Vector3();
+        s.add(cb);
+        summe.set(k, s);
+      }
+    }
+    const v = new T.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.copy(summe.get(schluessel[i])).normalize();
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
+    n.needsUpdate = true;
+  }
+
   /* Ein Element: Ursprung links-hinten-unten (x rechts, z nach vorne).
      Modena nach den Renders: ein durchgehender Sitzblock mit Kedernaht knapp
      unter der Oberkante, darauf hinten eine niedrige, duenne Rueckenplatte,
@@ -284,10 +331,10 @@ export function erzeugeSzene(container, opts = {}) {
 
     /* Sitzblock: Unterteil bis zur Kedernaht, darauf das Sitzpolster mit leichtem Ueberstand */
     const blockH = sitzOben - KEDER - unten;
-    mit(quader(sitzB - 0.6, blockH, e.tiefe - 0.6, 2, stoffMaterial(tex, sitzB, blockH)),
+    mit(polster(sitzB - 0.6, blockH, e.tiefe - 0.6, 3, 0.8, stoffMaterial(tex, sitzB, blockH)),
         armL + sitzB / 2, unten + blockH / 2, e.tiefe / 2);
-    const polsterH = KEDER + 1;
-    mit(quader(sitzB + 1, polsterH, e.tiefe + 1, 4, stoffMaterial(tex, sitzB, e.tiefe)),
+    const polsterH = KEDER + 2;
+    mit(polster(sitzB + 1, polsterH, e.tiefe + 1, 3.5, 2.6, stoffMaterial(tex, sitzB, e.tiefe)),
         armL + sitzB / 2, sitzOben - polsterH / 2 + 1, e.tiefe / 2);
     /* Kedernaht: schmale Kante im Stoffton, etwas abgedunkelt, unter dem Polster */
     const kederMat = stoffMaterial(tex, sitzB, 4);
@@ -301,13 +348,13 @@ export function erzeugeSzene(container, opts = {}) {
     /* Rueckenplatte: niedrig, duenn, hinten buendig, seitlich eingerueckt */
     const [rx, rb] = e.ruecken;
     const rueckH = fh + e.hoehe - sitzOben + 2;
-    mit(quader(rb, rueckH, rd, 2.5, stoffMaterial(tex, rb, rueckH)),
+    mit(polster(rb, rueckH, rd, 4, 2.2, stoffMaterial(tex, rb, rueckH)),
         rx + rb / 2, sitzOben - 2 + rueckH / 2, rd / 2);
 
     /* Armlehne: in Rueckenhoehe, bis zum Boden, beim Longchair nur auf der normalen Tiefe */
     const armH = fh + e.hoehe - unten;
-    if (armL) mit(quader(armL, armH, armT, 2.5, stoffMaterial(tex, armT, armH)), armL / 2, unten + armH / 2, armT / 2);
-    if (armR) mit(quader(armR, armH, armT, 2.5, stoffMaterial(tex, armT, armH)), e.breite - armR / 2, unten + armH / 2, armT / 2);
+    if (armL) mit(polster(armL, armH, armT, 5, 2.2, stoffMaterial(tex, armT, armH)), armL / 2, unten + armH / 2, armT / 2);
+    if (armR) mit(polster(armR, armH, armT, 5, 2.2, stoffMaterial(tex, armT, armH)), e.breite - armR / 2, unten + armH / 2, armT / 2);
 
     return g;
   }
@@ -363,7 +410,7 @@ export function erzeugeSzene(container, opts = {}) {
     /* Abstand nach Breite und Tiefe der Reihe, damit auch tiefe Ecken ins Bild passen */
     const b = letzte ? Math.max(letzte.anordnung.gesamtBreite, letzte.anordnung.gesamtTiefe * 1.6) * S : 3;
     /* schmale Bilder (Tablet, Hochformat) brauchen mehr Abstand */
-    const d = Math.max(3.4, b * 1.25 + 1.6) * abstandsFaktor();
+    const d = Math.max(2.4, b * 1.35 + 1.0) * abstandsFaktor();
     const ziel = controls.target;
     let p;
     if (name === 'front') p = new T.Vector3(0, 0.9, d);
