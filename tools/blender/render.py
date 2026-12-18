@@ -322,7 +322,11 @@ def aufloesung(sc, groesse, ratio):
 
 
 def rendern(pfad):
+    """Rendert in die Datei; eine vorhandene Datei wird uebersprungen (Wiederaufnahme)."""
     import time
+    if os.path.exists(pfad):
+        print('vorhanden', os.path.basename(pfad), flush=True)
+        return
     sc = bpy.context.scene
     sc.render.filepath = pfad
     t = time.time()
