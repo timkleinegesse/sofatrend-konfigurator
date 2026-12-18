@@ -4,11 +4,13 @@ Rueckseite bei y=0, Vorderseite bei y=-tiefe (glTF: +z), z nach oben."""
 import bpy, bmesh, json, math, os, sys
 from mathutils import Vector
 
-DATEN = json.load(open(sys.argv[sys.argv.index('--') + 1]))
-AUS = sys.argv[sys.argv.index('--') + 2]
 S = 0.01
 KEDER = 5          # Kedernaht unter der Sitzoberkante (cm)
-RD = DATEN['ruecken']['dicke']
+RD = 12            # Rueckendicke (cm); wird aus den Daten gesetzt (siehe main / setze_ruecken)
+
+def setze_ruecken(dicke):
+    global RD
+    RD = dicke
 
 def leeren():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -159,8 +161,10 @@ def keder(name, b, t, h, x0, y0, z0, bevel, woelbung, naht=0, oben=False, dicke=
     ob.location = (x0 * S, y0 * S, z0 * S)
     return ob
 
-def element(code, e):
-    leeren()
+def baue_element(e, praefix=''):
+    """Baut die Polsterkoerper eines Elements in die aktuelle Szene (Ursprung links hinten
+    unten, siehe Modulkopf) und liefert die erzeugten Objekte."""
+    vorher = set(bpy.data.objects)
     b, t, h, sh = e['breite'], e['tiefe'], e['hoehe'], e['sitzhoehe']
     armL = e['armBreite'] if e['arm'] in ('links', 'beide') else 0
     armR = e['armBreite'] if e['arm'] in ('rechts', 'beide') else 0
@@ -201,7 +205,14 @@ def element(code, e):
         x0 = 0 if seite == 'links' else b - breite
         box('arm_' + seite, breite, h, armT, x0, 0, 0, 4.0, 1.5)
         keder('keder_arm_' + seite, breite, armT, h, x0, 0, 0, 4.0, 1.5, oben=True)
-    # Export
+    neu = [o for o in bpy.data.objects if o not in vorher]
+    for o in neu:
+        o.name = praefix + o.name
+    return neu
+
+def element(code, e):
+    leeren()
+    baue_element(e)
     pfad = os.path.join(AUS, code + '.glb')
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.gltf(filepath=pfad, export_format='GLB', export_materials='NONE',
@@ -210,7 +221,15 @@ def element(code, e):
                               export_lights=False, export_cameras=False)
     print('ok', code, os.path.getsize(pfad) // 1024, 'KB')
 
-for code, e in DATEN['elemente'].items():
-    if e.get('modell') and e['modell'] != code:
-        continue   # gleicher Koerper wie ein anderes Element (z. B. Abschlussteil ueber Eck)
-    element(code, e)
+def main():
+    global DATEN, AUS
+    DATEN = json.load(open(sys.argv[sys.argv.index('--') + 1]))
+    AUS = sys.argv[sys.argv.index('--') + 2]
+    setze_ruecken(DATEN['ruecken']['dicke'])
+    for code, e in DATEN['elemente'].items():
+        if e.get('modell') and e['modell'] != code:
+            continue   # gleicher Koerper wie ein anderes Element (z. B. Abschlussteil ueber Eck)
+        element(code, e)
+
+if __name__ == '__main__':
+    main()
