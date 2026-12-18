@@ -1,5 +1,5 @@
 /* Startseite: Vorlagen rendern, letzte Konfiguration anbieten */
-import { parseHash, anordnung, stoffZuZustand, massText } from './planer-modell.js?v=202612172234';
+import { parseHash, anordnung, stoffZuZustand, massText } from './planer-modell.js?v=202612181220';
 const SPEICHER_SCHLUESSEL = 'sofatrend-konfigurator-letzte';
 const EN_AKTIV = document.documentElement.lang === 'en';
 const STOFFE = window.SOFATREND_STOFFE || [];

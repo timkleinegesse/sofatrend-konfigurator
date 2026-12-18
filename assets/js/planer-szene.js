@@ -159,8 +159,10 @@ export function erzeugeSzene(container, opts = {}) {
       v.copy(l.pos).project(camera);
       const sichtbar = v.z < 1;
       l.el.style.display = sichtbar ? '' : 'none';
-      l.el.style.left = ((v.x + 1) / 2 * w) + 'px';
-      l.el.style.top = ((1 - v.y) / 2 * h) + 'px';
+      /* Bewegung per Transformation statt left/top: vermeidet in Safari stehenbleibende
+         Rahmenreste (Geisterstriche) beim Drehen. Zentrierung bleibt ueber translate(-50%,-50%). */
+      const x = Math.round((v.x + 1) / 2 * w), y = Math.round((1 - v.y) / 2 * h);
+      l.el.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%, -50%)';
     });
   }
   /* Punkt in lokalen Element-cm (x nach rechts, z nach vorn) -> Szene (m, Mitte der Garnitur) */

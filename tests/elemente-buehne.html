@@ -22,6 +22,7 @@
   const szene = erzeugeSzene(document.getElementById('buehne'), { animation: false, modellPfad: '../assets/modelle/' });
   szene.setze(anordnung(z, window.SOFATREND_PLANER), z, window.SOFATREND_PLANER, '../' + stoffBild(stoff, farbe, true));
   szene.blick('perspektive', false);
+  window.buehne = szene;
   window.buehneFertig = true;
 </script>
 </body>

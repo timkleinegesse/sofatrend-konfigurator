@@ -8,8 +8,8 @@
 
 import { parseHash, serialisiere, anordnung, massText, stoffBild, stoffZuZustand, farbSlug, qSlug,
          einfuegePosition, bereinige }
-  from './planer-modell.js?v=202612172234';
-import { erzeugeSzene } from './planer-szene.js?v=202612172234';
+  from './planer-modell.js?v=202612181220';
+import { erzeugeSzene } from './planer-szene.js?v=202612181220';
 
 export const SPEICHER_SCHLUESSEL = 'sofatrend-konfigurator-letzte';
 
