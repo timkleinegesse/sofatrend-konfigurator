@@ -10,7 +10,7 @@ AUSGABE         : Zielordner; je Vorschlag ein Unterordner, Dateien als PNG mit
 
 Optionen: --vorschlaege 1,2A  --stoffe glory-beige-05,...  --ansichten dreiviertel-links,...
           --groesse 4000  --samples 128  --details (Nahaufnahmen, nur fuer den ersten Vorschlag)
-          --muster (Stoffmuster flach, je Stoff einmal)
+          --muster (Stoffmuster flach, je Stoff einmal)  --geraet GPU (Grafikkarte statt CPU)
 
 Die Nahaufnahmen und das Stoffmuster sind von der Garnitur unabhaengig und werden
 nur einmal je Stoff gerendert. Massstab der Musterfotos: MUSTER_CM je Kachel (wie im
@@ -45,7 +45,7 @@ NUMMER = {'dreiviertel-links': '01', 'frontal': '02', 'dreiviertel-rechts': '03'
 def argumente():
     a = sys.argv[sys.argv.index('--') + 1:]
     opt = {'vorschlaege': None, 'stoffe': None, 'ansichten': None, 'groesse': 4000, 'samples': 128,
-           'details': False, 'muster': False, 'probe': False}
+           'details': False, 'muster': False, 'probe': False, 'geraet': 'CPU'}
     pos = []
     i = 0
     while i < len(a):
@@ -69,11 +69,36 @@ def argumente():
 
 # ---------------------------------------------------------------- Szene
 
+GERAET = 'CPU'
+
+
+def grafik_aktivieren():
+    """Alle verfuegbaren Grafikkarten fuer Cycles freischalten (OPTIX > CUDA > HIP > METAL > ONEAPI)."""
+    prefs = bpy.context.preferences.addons.get('cycles')
+    if not prefs:
+        return
+    cp = prefs.preferences
+    for typ in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+        try:
+            cp.compute_device_type = typ
+        except TypeError:
+            continue
+        cp.get_devices()
+        if any(d.type != 'CPU' for d in cp.devices):
+            for d in cp.devices:
+                d.use = True
+            print('Cycles-Geraet:', typ, [d.name for d in cp.devices if d.type != 'CPU'])
+            return
+    print('Keine Grafikkarte fuer Cycles gefunden, rendere auf der CPU')
+
+
 def szene_neu(samples, transparent=True):
     modena.leeren()
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
-    sc.cycles.device = 'CPU'
+    sc.cycles.device = GERAET
+    if GERAET == 'GPU':
+        grafik_aktivieren()
     sc.cycles.samples = samples
     sc.cycles.use_adaptive_sampling = True
     sc.cycles.adaptive_threshold = 0.04
@@ -437,6 +462,8 @@ def stoffmuster(stoffe, opt, stoffordner, aus):
 
 def main():
     pos, opt = argumente()
+    global GERAET
+    GERAET = opt['geraet'].upper()
     daten = json.load(open(pos[0]))
     stoffordner, aus = pos[1], pos[2]
     stoffe = opt['stoffe'] or ['glory-natural-01']

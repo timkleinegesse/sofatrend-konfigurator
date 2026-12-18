@@ -10,7 +10,11 @@ draufsicht-<Vorschlag>.json, die render.py daneben ablegt."""
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
-SCHRIFT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+SCHRIFTEN = ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',          # Linux
+             'C:/Windows/Fonts/arial.ttf',                                # Windows
+             '/System/Library/Fonts/Supplemental/Arial.ttf',              # macOS
+             '/Library/Fonts/Arial.ttf']
+SCHRIFT = next((f for f in SCHRIFTEN if os.path.exists(f)), None)
 SCHATTEN_SCHWELLE = 0.06    # Alphawerte darunter = Umgebungsschatten in der Ferne, wird entfernt
 SCHATTEN_STAERKE = 0.85     # Bodenschatten insgesamt etwas abschwaechen
 
@@ -39,7 +43,7 @@ def masslinien(im, meta):
     k = meta['px_je_cm']
     B, T = meta['breite'], meta['tiefe']
     fs = max(18, int(W * 0.022))
-    font = ImageFont.truetype(SCHRIFT, fs)
+    font = ImageFont.truetype(SCHRIFT, fs) if SCHRIFT else ImageFont.load_default(size=fs)
     lw = max(2, W // 1300)
     farbe = (40, 40, 40)
     def px(xcm, zcm):
